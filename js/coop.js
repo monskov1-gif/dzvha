@@ -47,7 +47,7 @@ export function createCoop(c) {
 
   // ——— общий прогресс: хозяин шлёт снимок, когда что-то изменилось ———
   const snap = () => ({ t: 'snap', st: S.stage, ha: S.hands, hg: G.hourglass, cr: G.cracks, bi: S.birds, dv: doves.map(d => d.got ? 1 : 0), rw: Object.keys(rewinds).filter(k => rewinds[k].done), ce: chess.cells, pe: G.petals, q: ui.q, sd: ui.sideList, rh: !!G.runHands, an: G.runHands ? null : ang.map(r2), hv: W.hands.map(h => h.visible), kh: !!G.kronosDown, nt: !!S.needTurn(), fin: S.stage === 6 ? $('endStats').textContent : '' });
-  let sent = '', got = null, fin = null, needTurn = false, sel = '';
+  let quiet = 0, sent = '', got = null, fin = null, needTurn = false, sel = '';
   const apply = m => {
     const first = !got, was = got || {}; got = m; S.stage = m.st | 0; S.hands = m.ha | 0; G.hourglass = !!m.hg; S.birds = m.bi | 0; G.petals = !!m.pe; needTurn = !!m.nt;
     while (G.cracks < Math.min(9, m.cr | 0)) first ? G.crack(true) : G.crack();
@@ -72,6 +72,7 @@ export function createCoop(c) {
     say(m) { if (!c.started()) return; const n = others.nona, near = n && Math.hypot(n.x - P.x, n.z - P.z) < 32; if (near || locked || S.stage === 5) ui.watch(m); },
     talk() { const n = others.nona; if (ui.busy || !c.started() || !n) return; locked = 1; ui.busy = true; c.setTalk({ x: n.x, z: n.z, tx: P.x, tz: P.z, tt: 0 }); }, end() { ui.unwatch(); unlock(); },
     ok(h) { sel = h; co.become(h); msg(''); drawHeroes(); $('start').disabled = false; $('start').textContent = `Войти ${FOR[h]}`; $('start').hidden = false; $('start').focus(); }, taken() { msg('Эту сестру уже выбрали. Возьми другую.'); drawHeroes(); },
+    detour() { if (!net.role) msg('Напрямую не вышло, иду в обход…'); },
     lost() { ui.unwatch(); unlock(); for (const h of Object.keys(others)) leave(h); $('lost').hidden = false; $('lostAgain').focus(); }
   }; net.on = (k, ...a) => on[k]?.(...a);
 
@@ -89,14 +90,14 @@ export function createCoop(c) {
   setInterval(() => {
     if (!net.role || !c.started()) return; const b = c.base(), m = c.me, cb = Math.cos(b), sb = Math.sin(b), f = m.flip * (m.back ? .5 : 1), q = m.back ? -1 : .3;
     const p = packPose({ x: P.x, y: P.y, z: P.z, dx: f * cb + q * sb, dz: -f * sb + q * cb, mode: m.mode, vx: P.vx, vy: P.vy, vz: P.vz, held: m.held, ground: P.ground, water: P.water, rew: co.rewinding }); const R = net.role === 'host' && Object.values(rewinds).find(r => !r.done && r.p > 0); sendPose(p, R ? [R.id, r2(R.p)] : 0);
-    if (net.role === 'host') { const s = snap(), j = JSON.stringify(s); if (j !== sent) { sent = j; send(s); } }
+    if (net.role === 'host') { const s = snap(), j = JSON.stringify(s); if (j !== sent || ++quiet > 60) { sent = j; quiet = 0; send(s); } }
   }, 70);
 
   // ——— титул: комната ———
   const msg = t => $('coMsg').textContent = t, link = () => `${location.origin}${location.pathname}#${net.code}`;
-  const why = e => ({ 'peer-unavailable': 'Комнаты с таким кодом нет. Проверь код или попроси новый.', full: 'В комнате нет свободных мест.', old: 'У вас разные версии игры. Обновите страницу оба.', 'browser-incompatible': 'Этот браузер не умеет играть по сети. Попробуй Chrome, Firefox или Safari поновее.', timeout: 'Соединиться не вышло. Возможно, мешает сеть: попробуйте другую, например мобильный интернет.' })[e.type || e.message] || 'Связи с сервером знакомств нет. Проверь интернет и попробуй ещё раз.';
+  const why = e => ({ full: 'В комнате нет свободных мест.', old: 'У вас разные версии игры. Обновите страницу оба.', 'browser-incompatible': 'Этот браузер не умеет играть по сети. Попробуй Chrome, Firefox или Safari поновее.', timeout: 'Дом не отвечает. У друга должна быть открыта вкладка с комнатой. Попробуй войти ещё раз.', asleep: 'Комната не отвечает. Проверь код. Если он верный, попроси друга вернуться на вкладку с игрой и попробуй ещё раз.' })[e.type || e.message] || 'Связи с сервером знакомств нет. Проверь интернет и попробуй ещё раз.';
   const copy = async b => { const t = b.textContent; try { await navigator.clipboard.writeText(link()); b.textContent = 'Скопировано'; } catch { prompt('Скопируй ссылку', link()); } setTimeout(() => b.textContent = t, 1600); };
-  function drawRoom() { const n = net.heroes.size; $('room').hidden = !net.role; $('roomT').textContent = `Комната ${net.code}`; $('roomN').textContent = [...net.heroes].map(h => RU[h]).join(', '); $('toNona').hidden = net.role !== 'guest'; $('coWho').textContent = n > 1 ? `В комнате: ${[...net.heroes].map(h => RU[h]).join(', ')}` : 'Пока ты здесь одна душа. Отправь ссылку друзьям.'; }
+  function drawRoom() { const n = net.heroes.size; $('room').hidden = !net.role; $('roomT').textContent = `Комната ${net.code}${net.via === 'relay' ? ', в обход' : ''}`; $('roomN').textContent = [...net.heroes].map(h => RU[h]).join(', '); $('toNona').hidden = net.role !== 'guest'; $('coWho').textContent = n > 1 ? `В комнате: ${[...net.heroes].map(h => RU[h]).join(', ')}` : 'Пока ты здесь одна душа. Отправь ссылку друзьям.'; }
   function drawHeroes() { if ($('coHeroes').hidden) return; const free = SISTERS.filter(h => !net.heroes.has(h)); $('coHeroes').replaceChildren(...SISTERS.map(h => { const b = document.createElement('button'), i = new Image(), s = document.createElement('span'); b.type = 'button'; i.src = `assets/${h}.webp`; i.alt = ''; s.textContent = RU[h]; b.append(i, s); b.setAttribute('aria-pressed', sel === h); b.disabled = !!sel && sel !== h || !sel && net.heroes.has(h); b.onclick = () => { if (!sel) pick(h); }; return b; })); if (!free.length && !sel) msg('Все сёстры уже заняты. Свободных мест нет.'); }
   const busy = v => { for (const k of ['coHost', 'coJoin', 'coCode']) $(k).disabled = v; };
   $('coOpen').onclick = () => { $('coop').hidden = false; $('coOpen').hidden = true; $('keys').hidden = true; $('coHost').focus({ preventScroll: true }); };
@@ -105,6 +106,7 @@ export function createCoop(c) {
   $('coCopy').onclick = e => copy(e.currentTarget); $('roomCopy').onclick = e => { copy(e.currentTarget); e.currentTarget.blur(); };
   $('lostAgain').onclick = () => { location.hash = net.code; location.reload(); }; $('lostHome').onclick = () => { history.replaceState(null, '', location.pathname); location.reload(); };
   $('emotes').replaceChildren(...EMO.map((t, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.title = `Клавиша ${k + 1}`; if (t === '♥') b.setAttribute('aria-label', 'Сердечко'); b.onclick = () => { co.emote(k); b.blur(); }; return b; }));
+  const awake = () => { if (net.role && !document.hidden) navigator.wakeLock?.request('screen').catch(() => {}); }; document.addEventListener('visibilitychange', awake); $('start').addEventListener('click', awake); // экран телефона не гаснет, пока играют вместе
   co.ready = () => { const h = cleanCode(location.hash); if (h.length === 6) { $('coOpen').onclick(); $('coCode').value = h; $('coForm').requestSubmit(); } };
   return co;
 }
