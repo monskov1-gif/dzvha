@@ -94,7 +94,7 @@ const inter = [
   talk('aphrodite', 'Афродита', () => S.scenes.aphrodite()), talk('athena', 'Афина', () => S.scenes.athena()),
   { x: 0, y: 0, z: -2.6, r: 2.6, label: 'Солнечный календарь', when: () => S.stage < 5, act: () => S.mosaic() },
   ...Object.values(rewinds).map(R => ({ x: R.x, y: 0, z: R.z, r: R.r, label: R.label, when: () => !R.done && !G.hourglass, act: async () => { await ui.say('nona', R.id === 'lily' ? 'Ещё утром она цвела.' : R.id === 'portrait' ? 'Портрет разбился на мелкие кусочки. Я даже не помню, что здесь что-то висело.' : 'Напольные часы упали. И половина библиотеки вместе с ними.'); ui.end(); } })),
-  ...doves.map(d => ({ x: d.x, y: d.y, z: d.z, r: 1.7, label: 'Голубь', when: () => !d.got, act: async () => { if (!S.birds) { await ui.say('nona', 'Голубь Афродиты. Что он здесь делает?'); ui.end(); return; } d.got = true; S.doves++; sfx.coo(); S.side(); ui.toast(S.doves === 5 ? 'Все голуби нашлись. Афродита в столовой' : `Голубь ${S.doves} из 5 летит домой`); } })), ...S.looks];
+  ...doves.map(d => ({ x: d.x, y: d.y, z: d.z, r: 2.4, pri: .3, label: 'Голубь', when: () => !d.got, act: async () => { if (!S.birds) { await ui.say('nona', 'Голубь Афродиты. Что он здесь делает?'); ui.end(); return; } d.got = true; S.doves++; sfx.coo(); S.side(); ui.toast(S.doves === 5 ? 'Все голуби нашлись. Афродита в столовой' : `Голубь ${S.doves} из 5 летит домой`); } })), ...S.looks];
 
 // ——— ввод ———
 const keys = new Set(), touch = matchMedia('(pointer:coarse)').matches; let started = false, near = null, stick = { x: 0, y: 0 }, holdRew = false, holdJump = false;
@@ -152,7 +152,7 @@ const pv = V(0, 0, 0), proj = (x, y, z) => { pv.set(x, y, z).project(cam); retur
 let rewNow = null, hintT = 0;
 function hud(dt, t) {
   near = null; rewNow = null; if (started && !ui.busy && !falling) {
-    let bd = 9; for (const i of inter) { if (i.when && !i.when()) continue; const d = Math.hypot(i.x - P.x, i.z - P.z); if (d < i.r && Math.abs(i.y - P.y) < 2 && d / i.r < bd) { bd = d / i.r; near = i; } }
+    let bd = 9; for (const i of inter) { if (i.when && !i.when()) continue; const d = Math.hypot(i.x - P.x, i.z - P.z); if (d < i.r && Math.abs(i.y - P.y) < 2 && d / i.r * (i.pri || 1) < bd) { bd = d / i.r * (i.pri || 1); near = i; } }
     if (G.hourglass) for (const R of Object.values(rewinds)) if (!R.done && Math.hypot(R.x - P.x, R.z - P.z) < R.r + .6 && P.y < 1.5) rewNow = R;
   }
   const show = rewNow || near; $('prompt').hidden = !show; if (show) { $('pKey').textContent = rewNow ? 'R' : 'E'; $('pKey').hidden = touch; $('pText').textContent = rewNow ? 'Держать: отмотать' : near.label; const [x, y] = proj(P.x, P.y + 3.2, P.z), w = $('prompt').offsetWidth; $('prompt').style.transform = `translate(${clamp(x - w / 2, 8, innerWidth - w - 8)}px,${Math.max(70, y - 30)}px)`; }
