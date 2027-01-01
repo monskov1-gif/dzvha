@@ -13,9 +13,9 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 /* двойная чернильная рамка — как линии на макете */
 #dBox,.sheet,#quest{background:var(--paper);border:2px solid var(--line);outline:1px solid var(--line);outline-offset:-7px;border-radius:3px}
 
-#title{position:fixed;inset:0;display:flex;align-items:flex-end;padding:clamp(18px,4vw,56px);background:linear-gradient(to top,rgba(253,251,248,.96),rgba(253,251,248,.82) 30%,rgba(253,251,248,0) 62%);transition:opacity .9s}
-#title>div{max-width:760px}
-#title h1{font-size:clamp(38px,6.4vw,76px);margin:2px 0 10px;text-wrap:balance}
+#title{position:fixed;inset:0;display:flex;align-items:flex-end;padding:clamp(18px,4vw,56px);background:radial-gradient(ellipse 760px 560px at 0 100%,rgba(253,251,248,.97) 30%,rgba(253,251,248,.8) 62%,rgba(253,251,248,0) 100%);transition:opacity .9s}
+#title>div{max-width:560px}
+#title h1{max-width:7.6em;font-size:clamp(38px,6.4vw,76px);margin:2px 0 10px;text-wrap:balance}
 #lead{max-width:46ch;margin-bottom:18px;font-size:18px}
 #keys{display:flex;flex-wrap:wrap;gap:6px 20px;margin:20px 0 0;font-size:14px}#keys div{display:flex;gap:7px;align-items:center}#keys dd{margin:0}
 #keys dt,kbd{font:650 13px Commissioner,sans-serif;background:#fff;border:1.5px solid var(--line);border-bottom-width:3px;border-radius:4px;padding:1px 8px}
@@ -57,3 +57,9 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 @media(pointer:coarse){#keys{display:none}#charge{bottom:42%}#toast{bottom:34%}}
 @media(max-width:640px){#quest{left:10px;top:10px;padding:12px 15px;width:min(250px,calc(100vw - 138px))}#quest h2{font-size:19px}#quest p{font-size:14px}#mute{right:10px;top:10px}#place{top:auto;bottom:38%;font-size:25px}#dBox{padding:16px 16px 32px 24px}#dText{font-size:16px}#ending .sheet{grid-template-columns:1fr}#ending img{width:140px;margin:auto}}
 @media(prefers-reduced-motion:reduce){#toast,#place,#title{transition:none}}
+
+#swap{position:fixed;right:18px;bottom:20px;display:flex;gap:10px;align-items:center;background:var(--paper);color:var(--ink);border:2px solid var(--line);outline:1px solid var(--line);outline-offset:-6px;padding:8px 18px 8px 14px}#swap:hover{background:#f6e3d6}
+#swap.hint{background:var(--gold);animation:pulse 1.4s ease-in-out infinite}@keyframes pulse{50%{transform:scale(1.05)}}
+#credits{margin-top:14px;font-size:13px;color:#5c5270}
+@media(pointer:coarse){#swap{bottom:auto;top:96px;right:10px}#swap kbd{display:none}#credits{font-size:13px}}
+@media(prefers-reduced-motion:reduce){#swap.hint{animation:none}}

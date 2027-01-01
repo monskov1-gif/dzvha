@@ -170,3 +170,28 @@ export function drawBarrier(g, w, cracks) {
   g.restore();
 }
 export const glowTex = () => tex(128, 128, (g) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, '#fff'); r.addColorStop(.25, 'rgba(255,240,200,.7)'); r.addColorStop(1, 'rgba(255,230,170,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); }, false);
+
+// ——— готика: витражи, розы, звёздные своды ———
+const GLASS = { dawn: ['#ffd9a0', '#ffb59a', '#9fdcff', '#fff0c8', '#f58f8a', '#c8b6ff', '#ffe27a'], dusk: ['#5f7dff', '#39c6c9', '#9a6bff', '#c7d8ff', '#e08ad0', '#2f4fc0', '#ffd98a'] };
+const LEAD = { dawn: '#5b3f52', dusk: '#1a1740' };
+export const glassTex = k => tex(256, 1024, (g, w, h) => {
+  const C = GLASS[k], lead = lw => { g.lineWidth = lw; g.strokeStyle = LEAD[k]; }, grd = g.createLinearGradient(0, 0, 0, h); grd.addColorStop(0, C[2]); grd.addColorStop(.5, C[3]); grd.addColorStop(1, C[1]); g.fillStyle = grd; g.fillRect(0, 0, w, h);
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 9; x++) { const s = 32, X = x * s + (y % 2 ? s / 2 : 0) - 16, Y = y * s + 8; g.beginPath(); g.moveTo(X, Y - s); g.lineTo(X + s / 2, Y); g.lineTo(X, Y + s); g.lineTo(X - s / 2, Y); g.closePath(); g.globalAlpha = rnd(.75, .1); g.fillStyle = C[Math.floor(rnd(C.length))]; g.fill(); g.globalAlpha = 1; lead(2.5); g.stroke(); }
+  for (let i = 0; i < 4; i++) { const y = 190 + i * 225; for (const [r, c] of [[104, C[i % 7]], [84, C[(i + 3) % 7]], [40, C[6]]]) { g.beginPath(); g.arc(w / 2, y, r, 0, 7); g.fillStyle = c; g.fill(); lead(6); g.stroke(); }
+    for (let n = 0; n < 8; n++) { g.save(); g.translate(w / 2, y); g.rotate(n * Math.PI / 4); g.beginPath(); g.moveTo(0, -40); g.quadraticCurveTo(24, -62, 0, -84); g.quadraticCurveTo(-24, -62, 0, -40); g.fillStyle = C[(n + i) % 2 ? 4 : 3]; g.fill(); lead(3); g.stroke(); g.restore(); } glyph(g, GLYPHS[(i * 2 + 1) % 8], w / 2, y, 27, LEAD[k]); }
+  lead(14); g.strokeRect(0, 0, w, h); lead(7); g.beginPath(); g.moveTo(w / 2, 0); g.lineTo(w / 2, h); g.globalAlpha = .55; g.stroke(); g.globalAlpha = 1;
+}, false);
+export const roseTex = k => tex(1024, 1024, (g, w) => {
+  const C = GLASS[k], R = w / 2; g.translate(R, R); g.fillStyle = LEAD[k]; g.beginPath(); g.arc(0, 0, R, 0, 7); g.fill(); g.strokeStyle = LEAD[k];
+  const petal = (n, r0, r1, wd, f, off = 0) => { for (let i = 0; i < n; i++) { g.save(); g.rotate((i + off) * Math.PI * 2 / n); g.beginPath(); g.moveTo(0, -r0 * R); g.bezierCurveTo(wd * R, -(r0 * .7 + r1 * .3) * R, wd * R, -r1 * R, 0, -r1 * R); g.bezierCurveTo(-wd * R, -r1 * R, -wd * R, -(r0 * .7 + r1 * .3) * R, 0, -r0 * R); g.fillStyle = f(i); g.fill(); g.lineWidth = 6; g.stroke(); g.restore(); } };
+  petal(24, .68, .95, .11, i => C[i % 3]); petal(24, .8, .93, .05, i => C[(i % 2) + 3], .5); petal(12, .32, .7, .17, i => C[i % 2 ? 2 : 1]); petal(12, .4, .6, .07, i => C[6]); petal(12, .5, .69, .07, i => C[5], .5);
+  g.beginPath(); g.arc(0, 0, R * .31, 0, 7); g.fillStyle = C[3]; g.fill(); g.lineWidth = 10; g.stroke(); petal(8, .06, .29, .09, i => C[i % 2 ? 4 : 0]); star(g, 0, 0, R * .12, R * .05, 8); g.fillStyle = C[6]; g.fill(); g.stroke();
+}, false);
+export const vaultTex = k => tex(512, 512, (g, w, h) => {
+  g.fillStyle = k === 'dawn' ? '#9fc6ea' : '#27337e'; g.fillRect(0, 0, w, h); for (let i = 0; i < 90; i++) { g.fillStyle = k === 'dawn' ? `rgba(255,244,235,${rnd(.2)})` : `rgba(120,90,220,${rnd(.16)})`; g.beginPath(); g.arc(rnd(w), rnd(h), rnd(70, 10), 0, 7); g.fill(); }
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { star(g, x * 64 + (y % 2 ? 48 : 16), y * 64 + 32, 13, 4.5, x % 3 ? 5 : 8); g.fillStyle = '#ffdc86'; g.fill(); }
+});
+export const checkTex = () => tex(1024, 1024, (g, w, h) => { const s = 256; for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { const d = (x + y) % 2; g.fillStyle = d ? '#8f86ab' : '#f5ece6'; g.fillRect(x * s, y * s, s, s); g.save(); g.beginPath(); g.rect(x * s, y * s, s, s); g.clip(); for (let i = 0; i < 7; i++) { g.strokeStyle = d ? `rgba(225,215,245,${rnd(.3, .05)})` : `rgba(150,130,175,${rnd(.28, .05)})`; g.lineWidth = rnd(5, 1); g.beginPath(); let X = x * s + rnd(s), Y = y * s + rnd(s); g.moveTo(X, Y); for (let k = 0; k < 5; k++) { X += rnd(90, -60); Y += rnd(70, -60); g.lineTo(X, Y); } g.stroke(); } g.restore(); }
+  for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) { g.save(); g.translate(x * s, y * s); g.rotate(Math.PI / 4); g.fillStyle = '#d9ab58'; g.fillRect(-25, -25, 50, 50); g.fillStyle = '#5a4a78'; g.fillRect(-15, -15, 30, 30); g.restore(); } });
+export const bookTex = () => tex(1024, 512, (g, w, h) => { const C = ['#8f4638', '#4c6a8f', '#c9a25e', '#5b4674', '#8aa08c', '#e7d8c4', '#a86a72', '#3d4a70']; g.fillStyle = '#2b1c2b'; g.fillRect(0, 0, w, h); for (let r = 0; r < 4; r++) { let x = 4; while (x < w - 6) { const b = rnd(26, 11), H = rnd(112, 82); g.fillStyle = C[Math.floor(rnd(8))]; g.fillRect(x, r * 128 + 118 - H, b - 2, H); g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(x + 1, r * 128 + 118 - H, 3, H); g.fillStyle = '#e9c67a'; g.fillRect(x + 2, r * 128 + 130 - H, b - 6, 3); if (rnd() < .5) g.fillRect(x + 2, r * 128 + 92, b - 6, 3); x += b; } g.fillStyle = '#6b4636'; g.fillRect(0, r * 128 + 117, w, 11); g.fillStyle = '#9b6c4c'; g.fillRect(0, r * 128 + 117, w, 3); } });
+export const shaftTex = () => tex(64, 256, (g, w, h) => { const d = g.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const a = Math.sin(x / (w - 1) * Math.PI) ** 1.6 * Math.min(1, y / 20) * (1 - y / h) ** 1.25, i = (y * w + x) * 4; d.data[i] = d.data[i + 1] = d.data[i + 2] = 255; d.data[i + 3] = a * 255 * (.82 + .18 * Math.sin(x * .9)); } g.putImageData(d, 0, 0); }, false);
