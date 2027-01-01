@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Дитя забытого времени</title>
+<meta name="claude:search" content="Приключенческая 2.5D-игра в браузере по мотивам авторского сериала «Дитя забытого времени». Играешь за Нону, дочь бога времени: бегаешь и летаешь по райскому дому-макету, говоришь с сёстрами, перематываешь сломанные вещи и чинишь солнечный календарь. Белый бумажный 3D-дом, пиксельные персонажи.">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Forum&family=Commissioner:wght@400;500;650&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="view" aria-label="Игровая сцена: дом Кроноса"></canvas>
+<div id="rewindFx" aria-hidden="true"><svg viewBox="-100 -100 200 200"><circle r="92"/><circle r="78"/><g id="ticks"></g><path id="h1" d="M0 8V-46"/><path id="h2" d="M0 8V-70"/></svg></div>
+<div id="flash"></div>
+
+<div id="hud" hidden>
+  <section id="quest" aria-live="polite"><h2 id="qTitle"></h2><p id="qText"></p><ul id="qSide"></ul></section>
+  <div id="place"></div>
+  <div id="arrow" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M20 2L34 30L20 23L6 30Z"/></svg></div>
+  <button id="mute" type="button">Звук: вкл</button>
+  <div id="prompt" hidden><kbd id="pKey">E</kbd><span id="pText"></span></div>
+  <div id="charge" hidden><i></i></div>
+  <div id="toast" role="status"></div>
+</div>
+
+<div id="touch" hidden>
+  <div id="stick"><i></i></div>
+  <button id="tJump" type="button">Прыжок</button><button id="tAct" type="button">Действие</button><button id="tRew" type="button" hidden>Отмотать</button>
+</div>
+
+<div id="dialog" hidden>
+  <figure><img id="dImg" alt=""></figure>
+  <div id="dBox"><h3 id="dName"></h3><p id="dText"></p><div id="dChoices"></div><span id="dNext">далее</span></div>
+</div>
+
+<div id="puzzle" hidden role="dialog" aria-label="Солнечный календарь">
+  <div class="sheet"><h2>Солнечный календарь</h2><p>Каждая стрелка помнит место, где её нашли. Выбери стрелку и укажи на её знак.</p>
+  <div id="dial"><canvas id="dialC" width="900" height="900"></canvas><div id="dialBtns"></div></div>
+  <div id="handSel"></div><p id="pzHint"></p><button id="pzClose" type="button">Отойти</button></div>
+</div>
+
+<div id="title">
+  <div><p class="sub">Серия первая</p><h1>Дитя забытого времени</h1><p id="lead">Вечер после академии. Нона возвращается в дом Кроноса, а в доме остановилось время.</p>
+  <button id="start" type="button" disabled>Строю дом…</button>
+  <dl id="keys"><div><dt>WASD</dt><dd>ходить</dd></div><div><dt>Shift</dt><dd>бежать</dd></div><div><dt>Пробел</dt><dd>прыгнуть, держать — парить</dd></div><div><dt>E</dt><dd>говорить, смотреть</dd></div><div><dt>R</dt><dd>отматывать время</dd></div></dl></div>
+</div>
+<div id="ending" hidden><div class="sheet"><img src="assets/puriel.webp" alt="Пуриэль"><div><p class="sub">Конец первой серии</p><h2>Где-то в школе ангелов кто‑то уже очень громко смеётся</h2><p id="endStats"></p><button id="endGo" type="button">Гулять по дому дальше</button></div></div></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
