@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>Дитя забытого времени</title>
-<meta name="claude:search" content="Приключенческая 2.5D-игра в браузере по мотивам авторского сериала «Дитя забытого времени», в духе HD-2D. Играешь за Нону, дочь бога времени: бегаешь и летаешь по готическому дому-собору с витражами, переворачиваешь его со стороны рассвета на сторону сумерек, говоришь с сёстрами и отматываешь сломанные вещи. Камера сбоку, пиксельные персонажи, живой свет.">
-<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="claude:search" content="Приключенческая 2.5D-игра в браузере по мотивам авторского сериала «Дитя забытого времени», в духе HD-2D. Играешь за Нону, дочь бога времени: бегаешь и летаешь по готическому дому с витражами вокруг внутреннего двора, поворачиваешь его со стороны рассвета на сторону сумерек, говоришь с сёстрами и отматываешь сломанные вещи. Камера сбоку, пиксельные персонажи, живой свет.">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Forum&family=Commissioner:wght@400;500;650&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
@@ -32,7 +32,7 @@
 
 <div id="dialog" hidden>
   <figure><img id="dImg" alt=""></figure>
-  <div id="dBox"><h3 id="dName"></h3><p id="dText"></p><div id="dChoices"></div><span id="dNext">далее</span></div>
+  <div id="dBox"><h3 id="dName"></h3><p id="dText" aria-hidden="true"></p><p id="dLive" class="sr" aria-live="polite"></p><div id="dChoices"></div><span id="dNext">далее</span></div>
 </div>
 
 <div id="puzzle" hidden role="dialog" aria-label="Солнечный календарь">
@@ -45,7 +45,7 @@
   <div><p class="sub">Серия первая</p><h1>Дитя забытого времени</h1><p id="lead">Вечер после академии. Нона возвращается в дом Кроноса, а в доме остановилось время.</p>
   <button id="start" type="button" disabled>Строю дом…</button>
   <dl id="keys"><div><dt>WASD</dt><dd>ходить</dd></div><div><dt>Shift</dt><dd>бежать</dd></div><div><dt>Пробел</dt><dd>прыгнуть, держать — парить</dd></div><div><dt>E</dt><dd>говорить, смотреть</dd></div><div><dt>R</dt><dd>отматывать время</dd></div><div><dt>Q</dt><dd>перевернуть дом под куполом</dd></div></dl>
-  <p id="credits">Ноты: FluidR3 GM, Frank Wen, CC BY 3.0. Камень и паркет: Poly Haven, CC0. Движок: three.js.</p></div>
+  <p id="credits">Статуи: Three D Scans. Мебель: Poly Haven, CC0. Звук инструментов: FluidR3 GM, Frank Wen, CC BY 3.0. Движок: three.js.</p></div>
 </div>
 <div id="ending" hidden><div class="sheet"><img src="assets/puriel.webp" alt="Пуриэль"><div><p class="sub">Конец первой серии</p><h2>Где-то в школе ангелов кто‑то уже очень громко смеётся</h2><p id="endStats"></p><button id="endGo" type="button">Гулять по дому дальше</button></div></div></div>
 <script type="module" src="js/main.js"></script>

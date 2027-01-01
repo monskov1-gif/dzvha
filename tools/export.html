@@ -1,0 +1,1 @@
+<!doctype html><meta charset="utf-8"><title>Листы персонажей</title><script type="module">import { drawSheet, ROWS } from './characters.js'; window.out = Object.fromEntries(Object.keys(ROWS).map(k => [k, [drawSheet(k).toDataURL(), ROWS[k].map(r => r[0])]])); for (const k in out) { const i = new Image(); i.src = out[k][0]; document.body.append(i); }</script>
