@@ -15,6 +15,7 @@
 <div id="flash"></div>
 
 <div id="hud" hidden>
+  <div id="tags"></div>
   <section id="quest" aria-live="polite"><h2 id="qTitle"></h2><p id="qText"></p><ul id="qSide"></ul></section>
   <div id="place"></div>
   <div id="arrow" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M20 2L34 30L20 23L6 30Z"/></svg></div>
@@ -23,6 +24,7 @@
   <button id="swap" type="button" hidden><kbd>Q</kbd><span id="swapT"></span></button>
   <div id="charge" hidden><i></i></div>
   <div id="toast" role="status"></div>
+  <section id="room" aria-label="Комната" hidden><b id="roomT"></b><span id="roomN"></span><div id="emotes"></div><div class="row"><button id="roomCopy" type="button">Позвать друзей</button><button id="toNona" type="button" hidden>К Ноне</button></div></section>
 </div>
 
 <div id="touch" hidden>
@@ -43,10 +45,16 @@
 
 <div id="title">
   <div><p class="sub">Серия первая</p><h1>Дитя забытого времени</h1><p id="lead">Вечер после академии. Нона возвращается в дом Кроноса, а в доме остановилось время.</p>
-  <button id="start" type="button" disabled>Строю дом…</button>
+  <div id="coop" hidden>
+    <div id="coPick"><button id="coHost" type="button">Создать комнату</button><form id="coForm"><label for="coCode">или код от друга</label><input id="coCode" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC234"><button id="coJoin" type="submit">Войти</button></form></div>
+    <div id="coRoom" hidden><p>Код комнаты</p><strong id="coShow"></strong><button id="coCopy" type="button">Скопировать ссылку</button><p id="coWho"></p></div>
+    <div id="coHeroes" hidden></div><p id="coMsg" role="status"></p>
+    <p class="fine">Вместе играют от 2 до 4 человек. Кто создал комнату, играет за Нону, остальные за сестёр. Браузеры соединяются напрямую, поэтому приглашай знакомых.</p></div>
+  <button id="start" type="button" disabled>Строю дом…</button> <button id="coOpen" type="button">Играть вместе</button>
   <dl id="keys"><div><dt>WASD</dt><dd>ходить</dd></div><div><dt>Shift</dt><dd>бежать</dd></div><div><dt>Пробел</dt><dd>прыгнуть, держать — парить</dd></div><div><dt>E</dt><dd>говорить, смотреть</dd></div><div><dt>R</dt><dd>отматывать время</dd></div><div><dt>Q</dt><dd>перевернуть дом под куполом</dd></div></dl>
   <p id="credits">Статуи: Three D Scans. Мебель: Poly Haven, CC0. Звук инструментов: FluidR3 GM, Frank Wen, CC BY 3.0. Движок: three.js.</p></div>
 </div>
+<div id="lost" hidden role="alertdialog" aria-label="Связь прервалась"><div class="sheet"><h2>Дом закрылся</h2><p>Нона вышла из комнаты, или связь прервалась.</p><button id="lostAgain" type="button">Войти снова</button> <button id="lostHome" type="button">На титул</button></div></div>
 <div id="ending" hidden><div class="sheet"><img src="assets/puriel.webp" alt="Пуриэль"><div><p class="sub">Конец первой серии</p><h2>Где-то в школе ангелов кто‑то уже очень громко смеётся</h2><p id="endStats"></p><button id="endGo" type="button">Гулять по дому дальше</button></div></div></div>
 <script type="module" src="js/main.js"></script>
 </body>

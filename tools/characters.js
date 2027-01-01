@@ -40,7 +40,7 @@ export function drawChar(who, { back = false, t = 0, walk = 0, blink = false, gl
   const bob = walk ? -Math.round(Math.abs(Math.cos(t)) * 1.6) : s > .3 ? 1 : 0, u = bob - (kr ? 3 : 0), lean = walk > 1 ? 3 : walk ? 1 : 0, lag = walk ? Math.round((walk > 1 ? -4 : -2) - Math.cos(t) * 1.2) : Math.round(s * .6), o = { dy: u }, H = { nona: R.black, kronos: R.kblack, hera: R.ash, aphrodite: R.red, athena: R.black }[who], skin = kr ? R.skinK : R.skin;
 
   const wing = (ramp, m, dx, big) => { const rot = (glide ? .5 : 0) + flap * .2, q = { m, dx: dx + (m > 0 ? lag * .4 : 0), dy: u, rot, px: 31, py: 39 };
-    if (nona) { // раскрытые белые крылья
+    if (nona || glide) { // раскрытые крылья; сёстры раскрывают свои только в полёте
       p.part('M32 38C27 30 19 23 6 21C4 25 6 28 9 31C5 34 7 39 11 41C10 45 13 48 18 48C21 52 28 49 32 44Z', ramp, q);
       if (!rot) { p.line([[10, 31 + u], [18, 34 + u], [26, 40 + u]].map(([x, y]) => [(m < 0 ? 71 - x : x) + q.dx, y]), ramp[2]); p.line([[12, 41 + u], [20, 41 + u], [27, 43 + u]].map(([x, y]) => [(m < 0 ? 71 - x : x) + q.dx, y]), ramp[2]); }
       p.part('M33 41C28 32 21 27 12 24C12 29 15 32 19 34C22 38 27 42 32 43Z', ramp, { ...q, line: false });
@@ -130,9 +130,9 @@ export function drawChar(who, { back = false, t = 0, walk = 0, blink = false, gl
 
 // строки листа: [имя тега, кадр(i, t) → параметры позы]
 const idle = t => ({ t, flap: Math.round(Math.sin(t)) * .3 });
+const HERO = [['покой', (t, i) => ({ ...idle(t), blink: i === 6 })], ['покой со спины', t => ({ ...idle(t), back: true })], ['шаг', t => ({ t, walk: 1, flap: Math.sin(t) * .5 })], ['шаг со спины', t => ({ t, walk: 1, back: true, flap: Math.sin(t) * .5 })], ['полёт', t => ({ t, glide: true, flap: Math.sin(t) })], ['полёт со спины', t => ({ t, glide: true, back: true, flap: Math.sin(t) })], ['бег', t => ({ t, walk: 1.55, flap: Math.sin(t) * .8 })], ['бег со спины', t => ({ t, walk: 1.55, back: true, flap: Math.sin(t) * .8 })], ['перемотка', t => ({ t, cast: 1, flap: .5 + Math.sin(t) * .5 })], ['речь', (t, i) => ({ ...idle(t), talk: 1, blink: i === 3 })]];
 export const ROWS = {
-  nona: [['покой', (t, i) => ({ ...idle(t), blink: i === 6 })], ['покой со спины', t => ({ ...idle(t), back: true })], ['шаг', t => ({ t, walk: 1, flap: Math.sin(t) * .5 })], ['шаг со спины', t => ({ t, walk: 1, back: true, flap: Math.sin(t) * .5 })], ['полёт', t => ({ t, glide: true, flap: Math.sin(t) })], ['полёт со спины', t => ({ t, glide: true, back: true, flap: Math.sin(t) })], ['бег', t => ({ t, walk: 1.55, flap: Math.sin(t) * .8 })], ['бег со спины', t => ({ t, walk: 1.55, back: true, flap: Math.sin(t) * .8 })], ['перемотка', t => ({ t, cast: 1, flap: .5 + Math.sin(t) * .5 })], ['речь', (t, i) => ({ ...idle(t), talk: 1, blink: i === 3 })]],
   kronos: [['покой', (t, i) => ({ ...idle(t), blink: i === 6 })], ['покой со спины', t => ({ ...idle(t), back: true })], ['речь', (t, i) => ({ ...idle(t), talk: 1, blink: i === 3 })]]
 };
-for (const n of ['hera', 'aphrodite', 'athena']) ROWS[n] = [['покой', (t, i) => ({ ...idle(t), blink: i === 6 })], ['речь', (t, i) => ({ ...idle(t), talk: 1, blink: i === 3 })]];
+for (const n of ['nona', 'hera', 'aphrodite', 'athena']) ROWS[n] = HERO; // все четыре умеют одно и то же: за сестёр играют друзья
 export function drawSheet(who) { const r = ROWS[who], c = document.createElement('canvas'); c.width = 8 * PW; c.height = r.length * PH; const g = c.getContext('2d'); r.forEach(([, f], y) => { for (let i = 0; i < 8; i++) drawChar(who, f(i * Math.PI / 4, i)).blit(g, i * PW, y * PH, 1); }); return c; }

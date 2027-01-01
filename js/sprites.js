@@ -1,7 +1,7 @@
 // Герои: листы нарисованы и собраны в LibreSprite (art/sprites/*.ase), карты нормалей сделаны в Laigter.
 import * as THREE from '../vendor/three.module.min.js';
 export const PW = 72, PH = 90;
-const ROWN = { nona: 10, kronos: 3 }, tl = new THREE.TextureLoader(), jobs = [];
+const ROWN = { nona: 10, hera: 10, aphrodite: 10, athena: 10, kronos: 3 }, tl = new THREE.TextureLoader(), jobs = [];
 function mk(c) { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; t.anisotropy = 4; return t; }
 const pix = (f, srgb) => { let ok; jobs.push(new Promise(r => ok = r)); const t = tl.load(`assets/sprites/${f}.png`, ok, undefined, ok); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; return t; };
 export const spritesReady = () => Promise.all(jobs);
@@ -21,7 +21,7 @@ export class Doll {
     this.mirror = new THREE.Mesh(geo, mat(.17, 1)); this.mirror.renderOrder = 3; this.obj = new THREE.Group(); this.obj.add(this.mesh, this.mirror); this.sq = 0;
   }
   update(dt, speed = 1) {
-    const m = this.mode, N = this.who === 'nona'; this.t += dt * (m === 'walk' ? 14.5 * speed : m === 'run' ? 20 : m === 'glide' ? 8 : m === 'cast' ? 9 : m === 'talk' ? 5 : 3); const r = this.a.rows, b = this.back ? 1 : 0, row = N ? ({ walk: 2, glide: 4, run: 6 }[m] ?? 0) + b + (m === 'cast' ? 8 - b : m === 'talk' ? 9 - b : 0) : m === 'talk' && !b ? r - 1 : Math.min(b, r - 2), N0 = Math.floor(this.t) % 8, i = this.i = m === 'glide' && !this.held ? (this.vy > 1 ? 2 : 6) : m === 'idle' && N0 === 6 && this.t % 1 > .4 ? 5 : N0;
+    const m = this.mode, N = this.a.rows === 10; this.t += dt * (m === 'walk' ? 14.5 * speed : m === 'run' ? 20 : m === 'glide' ? 8 : m === 'cast' ? 9 : m === 'talk' ? 5 : 3); const r = this.a.rows, b = this.back ? 1 : 0, row = N ? ({ walk: 2, glide: 4, run: 6 }[m] ?? 0) + b + (m === 'cast' ? 8 - b : m === 'talk' ? 9 - b : 0) : m === 'talk' && !b ? r - 1 : Math.min(b, r - 2), N0 = Math.floor(this.t) % 8, i = this.i = m === 'glide' && !this.held ? (this.vy > 1 ? 2 : 6) : m === 'idle' && N0 === 6 && this.t % 1 > .4 ? 5 : N0;
     this.fr.value.set(1 / 8, 1 / r, i / 8, 1 - (row + 1) / r); this.dt.repeat.set(1 / 8, 1 / r); this.dt.offset.set(i / 8, 1 - (row + 1) / r); this.sq *= Math.exp(-9 * dt); const k = this.sq; this.fx = (this.fx ?? this.flip) + (this.flip - (this.fx ?? this.flip)) * (1 - Math.exp(-22 * dt)); const fl = this.flip * Math.max(.3, this.fx * this.flip); this.mesh.scale.set(fl * (1 + k * .14), 1 - k * .16, 1); this.mirror.scale.set(fl, -1, 1); // сжатие при приземлении, вытяжка в прыжке
   }
 }
