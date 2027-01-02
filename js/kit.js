@@ -20,6 +20,8 @@ export function initMaterials() {
     vdawn: sc(S('#ffffff', { map: T.vaultTex('dawn'), side: 2 }), 8), vdusk: sc(S('#ffffff', { map: T.vaultTex('dusk'), side: 2 }), 8), water: S('#78bccd', { map: T.waterTex(), transparent: true, opacity: .68, roughness: .06, metalness: .1 }),
     carpet: S('#ffffff', { map: T.carpetTex('#8e3546', '#f0c98c'), roughness: .95 }), carpetN: S('#ffffff', { map: T.carpetTex('#35367e', '#d9c7f0'), roughness: .95 })
   });
+  // где две плоскости совпали, побеждает всегда одна и та же: иначе на стыках мерцает
+  const order = ['shadowed', 'rough', 'stone2', 'grass', 'stone', 'slate', 'parquet', 'check', 'ivory2', 'vdusk', 'vdawn', 'dark', 'ivory', 'panel', 'wood', 'ink', 'damask', 'damaskN', 'cloth', 'clothN', 'carpet', 'carpetN', 'white', 'cream', 'gold', 'flame', 'moonlamp']; order.forEach((n, i) => Object.assign(M[n], { polygonOffset: true, polygonOffsetFactor: -.08 * i, polygonOffsetUnits: -3 * i }));
 }
 // стрельчатая арка: точки справа налево, w — ширина, sp — высота пят, h — стрела
 export function archPts(w, sp, h, n = 10) { const a = w / 2; h = Math.max(h, a * 1.02); const k = (h * h - a * a) / (2 * a), r = a + k, A = Math.atan2(h, k), P = []; for (let i = 0; i <= n; i++) { const t = A * i / n; P.push([-k + Math.cos(t) * r, sp + Math.sin(t) * r]); } return [...P, ...P.slice(0, -1).reverse().map(([x, y]) => [-x, y])]; }

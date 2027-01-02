@@ -4,25 +4,39 @@ import { charLight } from './sprites.js';
 const jobs = [], cache = new Map(), tl = new THREE.TextureLoader(), { sin, cos, PI, max, min, abs, exp } = Math;
 export const paperReady = () => Promise.all(jobs);
 const clamp = (v, a, b) => max(a, min(b, v)), mix = (a, b, t) => a + (b - a) * t;
-const FACES = ['open', 'half', 'shut', 'left', 'right', 'wide', 'down'];
+// действующие лица: тело, голова и крылья — отдельные файлы на одном скелете. H — рост, hs — размер головы, rest — насколько раскрыты крылья в покое
+const A = (o = {}) => ({ body: 'boy', wings: 'angel', H: 3.15, rest: .22, ...o }), Gi = o => A({ body: 'girl', H: 2.95, ...o }), God = o => A({ H: 3.75, hs: .90, wings: 'god', rest: .30, ...o });
+export const CAST = {
+  nona: { parts: ['nona'], faces: ['open', 'half', 'shut', 'left', 'right', 'wide', 'down'], skin: 'e2bad0', H: 3.1 }, kid: { like: 'nona', H: 1.95, hs: 1.16 }, pupil: { like: 'nona', body: 'girl', H: 3.0 },
+  kronos: God({ skin: 'ecd6d2', body: 'kronos', wings: 'grey', H: 3.95, blind: true }), athena: God({ skin: 'ecd4c8', body: 'athena', arm: { armR: 0, sideR: 1.50, elbR: 1.56, yawR: .75 }, H: 3.7 }), minerva: God({ skin: 'f0dcd2', body: 'minerva' }), chaos: God({ skin: 'f4e6e6', body: 'chaos', wings: null, H: 3.6 }), kamila: God({ skin: 'ecd2d4', body: 'kamila', wings: null, H: 3.6 }),
+  ananael: A({ skin: 'f2cdb8', body: 'ananael', H: 3.2, hs: .96, arm: { armR: -.25, sideR: 1.0, elbR: 1.7 } }), barakiel: A({ skin: 'f0d8c8', body: 'barakiel', H: 3.6, hs: .92, arm: { armR: -.02, sideR: 1.50, elbR: 1.50, yawR: .5 } }), guard: A({ skin: 'ecd0c0', body: 'guard', H: 3.5, hs: .94 }),
+  blond: A({ skin: 'f0d8d0', H: 3.3 }), violet: A({ skin: 'f0d2c8', H: 3.15 }), crow: A({ skin: 'e8dce0', H: 2.9 }), star: A({ skin: 'f0d8d2', H: 3.2 }), dusk: A({ skin: 'a87862', H: 3.45 }), curly: A({ skin: 'ecd0c4', H: 3.5 }), adimus: A({ skin: 'f0d8d0', H: 3.2 }),
+  leila: Gi({ skin: 'f2d4c4' }), lelual: Gi({ skin: 'f0d4d0', H: 3.05 }), gezaria: Gi({ skin: 'f0d4cc' }), pale: Gi({ skin: 'f0d8d0' }), blue: Gi({ skin: 'f0d8d6', H: 2.9 }), duo: Gi({ skin: 'ecd6d4' }), wine: Gi({ skin: 'f0d6d2', H: 3.05 }), azazel: Gi({ skin: '9c6c5c', H: 3.15 }), rafael: Gi({ skin: 'f0d2cc', H: 2.85 }), ramael: Gi({ skin: 'f0d6c8', H: 2.9 })
+};
 
-async function fetchPaper(n) {
+async function fetchPart(n) {
   const b = await (await fetch(`assets/paper/${n}.ppr`)).arrayBuffer(), L = new Uint32Array(b, 0, 1)[0], h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, L))); let o = 4 + L;
   const take = (T, c) => { const a = new T(b, o, c); o += Math.ceil(a.byteLength / 4) * 4; return a; }, pos = q => { const p = new Float32Array(q.length); for (let i = 0; i < p.length; i++) p[i] = h.lo[i % 3] + q[i] / 65535 * (h.hi[i % 3] - h.lo[i % 3]); return new THREE.BufferAttribute(p, 3); };
   const g = new THREE.BufferGeometry(), A = (k, a, n, norm) => g.setAttribute(k, new THREE.BufferAttribute(a, n, norm));
   g.setAttribute('position', pos(take(Uint16Array, h.n * 3))); A('normal', take(Int8Array, h.n * 3), 3, true); A('tone', take(Uint8Array, h.n * 4), 4, true); A('ao', take(Uint8Array, h.n), 1, true);
   const j = take(Uint8Array, h.n * 2), w = take(Uint8Array, h.n), J = new Uint8Array(h.n * 4), K = new Uint8Array(h.n * 4); for (let i = 0; i < h.n; i++) { J[i * 4] = j[i * 2]; J[i * 4 + 1] = j[i * 2 + 1]; K[i * 4] = 255 - w[i]; K[i * 4 + 1] = w[i]; } A('skinIndex', J, 4); A('skinWeight', K, 4, true);
-  A('uv', take(Uint16Array, h.n * 2), 2, true); g.setIndex(new THREE.BufferAttribute(take(h.ix === 2 ? Uint16Array : Uint32Array, h.t * 3), 1)); g.addGroup(0, h.face[0], 0); g.addGroup(h.face[0], h.face[1], 1);
+  A('uv', take(Uint16Array, h.n * 2), 2, true); g.setIndex(new THREE.BufferAttribute(take(h.ix === 2 ? Uint16Array : Uint32Array, h.t * 3), 1)); g.addGroup(0, h.face ? h.face[0] : h.t * 3, 0); if (h.face) g.addGroup(h.face[0], h.face[1], 1);
   let wg = null; if (h.wn) { wg = new THREE.BufferGeometry(); const q = take(Uint16Array, h.wn * 3 * h.wk); for (let k = 0; k < h.wk; k++) wg.setAttribute(k ? 'p' + k : 'position', pos(q.subarray(k * h.wn * 3, (k + 1) * h.wn * 3))); wg.setAttribute('tone', new THREE.BufferAttribute(take(Uint8Array, h.wn * 4), 4, true)); const s = take(Uint8Array, h.wn), S = new Uint8Array(h.wn * 4), V = new Uint8Array(h.wn * 4); for (let i = 0; i < h.wn; i++) { S[i * 4] = s[i]; V[i * 4] = 255; } wg.setAttribute('skinIndex', new THREE.BufferAttribute(S, 4)); wg.setAttribute('skinWeight', new THREE.BufferAttribute(V, 4, true)); wg.setIndex(new THREE.BufferAttribute(take(Uint16Array, h.wt * 3), 1)); }
-  const names = n === 'nona' ? FACES : ['open'], faces = {}; await Promise.all(names.map(async f => { const t = await tl.loadAsync(`assets/paper/${n}_${f}.webp`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; faces[f] = t; }));
-  return { g, wg, h, faces };
+  return { g: h.n ? g : null, wg, h };
+}
+const part = n => { if (!cache.has(n)) cache.set(n, fetchPart(n)); return cache.get(n); };
+const faceTex = f => { if (!cache.has(f)) cache.set(f, tl.loadAsync(`assets/paper/${f}.webp`).then(t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; })); return cache.get(f); };
+const tinted = (g, hex) => { const k = g.uuid + hex; if (!cache.has(k)) { const s = g.attributes.tone.array, a = new Uint8Array(s), c = [0, 2, 4].map(i => parseInt(hex.substr(i, 2), 16)); for (let i = 0; i < a.length; i += 4) if (s[i + 3] === 128) { a.set(c, i); a[i + 3] = 0; } const q = g.clone(); for (const n in g.attributes) q.setAttribute(n, g.attributes[n]); q.index = g.index; q.setAttribute('tone', new THREE.BufferAttribute(a, 4, true)); cache.set(k, q); } return cache.get(k); };
+async function fetchPaper(who) {
+  const c = CAST[who], f = c.like || who, names = CAST[f].faces || (c.blind ? ['open'] : ['open', 'shut']), ps = who === 'pupil' ? ['body_girl', 'nona_head'] : CAST[f].parts || ['body_' + c.body, 'head_' + who, c.wings && 'wings_' + c.wings].filter(Boolean);
+  const [P, T] = await Promise.all([Promise.all(ps.map(part)), Promise.all(names.map(n => faceTex(f + '_' + n)))]); return { P, faces: Object.fromEntries(names.map((n, i) => [n, T[i]])) };
 }
 const get = n => { if (!cache.has(n)) { const p = fetchPaper(n); cache.set(n, p); jobs.push(p.catch(e => console.warn('герой', n, e))); } return cache.get(n); };
 
 // свет тот же, что у спрайтов: солнце, три ближайшие лампы, кромка; плюс небо сверху и затенение в складках
 const LIGHT = `varying vec3 wp;uniform vec3 tint,rim,sunD,sunC,lp[3],lc[3];uniform float back;
 vec3 lit(vec3 c,vec3 n,float ao){vec3 v=normalize(cameraPosition-wp);float s=dot(n,-sunD);s=max(0.,s*.72+.28);vec3 l=tint*(.80+.26*n.y)+sunC*s*s*.85;for(int i=0;i<3;i++){vec3 d=lp[i]-wp;float r=length(d);l+=lc[i]*max(0.,dot(n,d/r)*.7+.3)/(1.+r*r*.045);}
-l*=mix(vec3(.42,.36,.50),vec3(1.),ao);float e=pow(1.-max(0.,dot(n,v)),3.);return c*l+rim*e*(.10+c*.9)*(.55+.9*back)*ao;}`;
+l*=mix(vec3(.42,.36,.50),vec3(1.),ao);float e=pow(1.-max(0.,dot(n,v)),3.);vec3 q=c*l;q=mix(q,.62+.42*(1.-exp(-(q-.62)/.42*.62)),step(.62,q));return q+rim*e*(.10+c*.9)*(.55+.9*back)*ao;}`;
 const SKINV = '#include <skinbase_vertex>\nvec3 transformed=q;\n#include <skinning_vertex>\nvec4 w=modelMatrix*vec4(transformed,1.);';
 const VS = `attribute vec4 tone;attribute float ao;varying vec4 vc;varying vec3 wp,wn;varying float va;varying vec2 vUv;
 #include <skinning_pars_vertex>
@@ -46,19 +60,19 @@ void main(){vec3 n=normalize(wn);if(!gl_FrontFacing)n=-n;gl_FragColor=vec4(mix(l
 #include <colorspace_fragment>
 }`, depth: '#include <packing>\nvarying vec4 vc;varying vec3 wp;void main(){gl_FragColor=packDepthToRGBA(gl_FragCoord.z);}' };
 
-const ZERO = { lean: 0, roll: 0, twist: 0, nod: 0, turn: 0, tilt: 0, y: 0, legL: 0, legR: 0, kneeL: 0, kneeR: 0, footL: 0, footR: 0, outL: 0, outR: 0, armL: 0, armR: 0, sideL: 1.14, sideR: 1.14, elbL: .22, elbR: .22, upL: 0, upR: 0, wings: 0, ears: 0, flap: 0, hair: 0, train: 0 };
+const ZERO = { lean: 0, roll: 0, twist: 0, nod: 0, turn: 0, tilt: 0, y: 0, legL: 0, legR: 0, kneeL: 0, kneeR: 0, footL: 0, footR: 0, outL: 0, outR: 0, armL: 0, armR: 0, sideL: 1.14, sideR: 1.14, elbL: .22, elbR: .22, upL: 0, upR: 0, yawL: 0, yawR: 0, wings: 0, ears: 0, flap: 0, hair: 0, train: 0 };
 export class Paper {
-  constructor(who, H = 3) {
-    this.who = who; this.solid = true; this.t = Math.random() * 8; this.ph = 0; this.i = 0; this.flip = 1; this.back = false; this.mode = 'idle'; this.sq = 0; this.vy = 0; this.held = false; this.head = 0; this.want = null; this.p = { ...ZERO }; this.v = {}; this.blink = 2; this.glance = 4; this.gaze = 'open'; this.speed = 0;
+  constructor(who, H) {
+    const c = this.c = CAST[who]; H ||= c.H; this.who = who; this.solid = true; this.t = Math.random() * 8; this.ph = 0; this.i = 0; this.flip = 1; this.back = false; this.mode = 'idle'; this.sq = 0; this.vy = 0; this.held = false; this.head = 0; this.want = null; this.p = { ...ZERO }; this.v = {}; this.blink = 2; this.glance = 4; this.gaze = 'open'; this.speed = 0;
     this.obj = new THREE.Group(); this.mirror = { visible: false }; this.open = { value: new THREE.Vector2() }; this.map = { value: null }; this.k = H / 1.78; this.ready = get(who).then(d => this.build(d)); jobs.push(this.ready);
   }
-  build({ g, wg, h, faces }) {
-    const B = this.b = {}, L = h.bones.map(([n, p, a]) => { const b = new THREE.Bone(); b.name = n; B[n] = b; const q = p < 0 ? [0, 0, 0] : h.bones[p][2]; b.position.set(a[0] - q[0], a[1] - q[1], a[2] - q[2]); b.userData.y = b.position.y; if (p >= 0) B[h.bones[p][0]].add(b); return b; }); this.faces = faces; this.map.value = faces.open; this.ears = !!h.wn;
+  build({ P, faces }) {
+    const B = this.b = {}, h = P[0].h, L = h.bones.map(([n, p, a]) => { const b = new THREE.Bone(); b.name = n; B[n] = b; const q = p < 0 ? [0, 0, 0] : h.bones[p][2]; b.position.set(a[0] - q[0], a[1] - q[1], a[2] - q[2]); b.userData.y = b.position.y; if (p >= 0) B[h.bones[p][0]].add(b); return b; }); this.faces = faces; this.map.value = faces.open; if (this.c.hs) B.head.scale.setScalar(this.c.hs);
     const mat = (fs, vs, u = {}) => new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, uniforms: { ...charLight, ...u }, side: 2 });
     const root = this.root = new THREE.Group(); root.scale.setScalar(this.k); root.add(L[0]); this.obj.add(root); root.updateMatrixWorld(true); const inv = h.bones.map(b => new THREE.Matrix4().makeTranslation(-b[2][0], -b[2][1], -b[2][2])), sk = new THREE.Skeleton(L, inv);
     const add = (geo, m) => { const e = new THREE.SkinnedMesh(geo, m); e.bind(sk, new THREE.Matrix4()); e.frustumCulled = false; e.castShadow = true; root.add(e); return e; };
-    const body = this.mesh = add(g, [mat(FS.body, VS), mat(FS.face, VS, { map: this.map })]); body.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: 2 });
-    if (wg) { const u = { open: this.open, hb: { value: h.bones.findIndex(b => b[0] === 'head') } }, w = add(wg, mat(FS.wing, WV, u)); w.customDepthMaterial = new THREE.ShaderMaterial({ vertexShader: WV, fragmentShader: FS.depth, uniforms: u, side: 2 }); }
+    const body = mat(FS.body, VS), face = mat(FS.face, VS, { map: this.map }), u = { open: this.open, hb: { value: h.bones.findIndex(b => b[0] === 'head') } }, wing = mat(FS.wing, WV, u), dep = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: 2 }), wdep = new THREE.ShaderMaterial({ vertexShader: WV, fragmentShader: FS.depth, uniforms: u, side: 2 });
+    for (const { g, wg } of P) { if (g) add(tinted(g, this.c.skin || CAST[this.c.like].skin), [body, face]).customDepthMaterial = dep; if (wg) add(wg, wing).customDepthMaterial = wdep; }
     this.obj.rotation.y = this.head;
   }
   look(dx, dz) { if (Math.hypot(dx, dz) > .05) this.want = Math.atan2(dx, dz); } // куда повернуться, в координатах мира
@@ -78,10 +92,11 @@ export class Paper {
       if (m === 'talk') { const g1 = max(0, sin(t * 1.35)), g2 = max(0, sin(t * 1.35 + 2.4)); Object.assign(T, { nod: .03 + .05 * sin(t * 3.1), tilt: .07 * sin(t * 1.1), armR: -.20 - .38 * g1, elbR: .6 + .95 * g1, upR: .55 * g1, armL: -.12 - .25 * g2, elbL: .5 + .8 * g2, upL: .45 * g2, ears: .10 + .10 * g1 }); }
       if (m === 'cast') Object.assign(T, { lean: -.05, nod: -.10, armL: -1.25 + .07 * sin(t * 4), armR: -1.25 + .07 * sin(t * 4 + 1), elbL: .35, elbR: .35, sideL: 1.0, sideR: 1.0, wings: .72 + .05 * sin(t * 3), ears: .8, flap: .07 * sin(t * 3), hair: .30 + .08 * sin(t * 5), train: .22 + .05 * sin(t * 4) });
     }
+    if (this.c.rest && m !== 'glide') T.wings += this.c.rest; if (this.c.arm) Object.assign(T, this.c.arm); if (this.pose) Object.assign(T, this.pose);
     const sq = max(0, this.sq); if (sq > .01) { for (const s of 'LR') { T['leg' + s] -= .50 * sq; T['knee' + s] += .95 * sq; T['foot' + s] -= .45 * sq; } T.lean += .14 * sq; T.hair -= .1 * sq; }
     const p = this.p; for (const q in T) { const r = q === 'wings' ? (T[q] > p[q] ? 13 : 5.5) : q === 'hair' || q === 'train' ? 6 : q === 'ears' ? 9 : moving && q !== 'lean' ? 24 : 12; p[q] = mix(p[q], T[q], 1 - exp(-r * dt)); }
     const L = this.lag || 0; B.hips.rotation.set(p.lean * .55, p.twist * -.5, p.roll); B.chest.rotation.set(p.lean * .45, p.twist * 1.5, -p.roll * 1.6 - L * .12); B.head.rotation.set(p.nod - p.lean * .35, p.turn - p.twist + L * .5, p.tilt + p.roll * .6);
-    for (const [s, e] of [['L', -1], ['R', 1]]) { B['leg' + s].rotation.set(p['leg' + s] - p.lean * .55, 0, e * p['out' + s]); B['shin' + s].rotation.x = p['knee' + s]; B['foot' + s].rotation.x = p['foot' + s]; B['arm' + s].rotation.set(p['arm' + s], 0, -e * p['side' + s]); B['fore' + s].rotation.set(0, -e * p['elb' + s], e * p['up' + s]); B['hand' + s].rotation.set(0, -e * .12, 0); B['wing' + s].rotation.set(0, e * p.flap * .55, e * p.flap); B['lock' + s].rotation.set(p.hair * .22, 0, -L * .25 + e * .01); B['lock2' + s].rotation.set(p.hair * .34, 0, -L * .3); }
+    for (const [s, e] of [['L', -1], ['R', 1]]) { B['leg' + s].rotation.set(p['leg' + s] - p.lean * .55, 0, e * p['out' + s]); B['shin' + s].rotation.x = p['knee' + s]; B['foot' + s].rotation.x = p['foot' + s]; B['arm' + s].rotation.set(p['arm' + s], e * p['yaw' + s], -e * p['side' + s]); B['fore' + s].rotation.set(0, -e * p['elb' + s], e * p['up' + s]); B['hand' + s].rotation.set(0, -e * .12, 0); B['wing' + s].rotation.set(0, e * p.flap * .55, e * p.flap); B['lock' + s].rotation.set(p.hair * .22, 0, -L * .25 + e * .01); B['lock2' + s].rotation.set(p.hair * .34, 0, -L * .3); }
     // стопа опорной ноги на земле: таз опускается ровно настолько, насколько согнуты ноги
     const len = s => .24 * cos(p['leg' + s]) + .36 * cos(p['leg' + s] + p['knee' + s]), low = max(len('L'), len('R')) - .60; B.hips.position.y = B.hips.userData.y + (m === 'glide' ? 0 : low) + p.y + (m === 'idle' || m === 'talk' ? .002 * br : 0);
     const h = p.hair, w = sin(t * 1.6) * .03; B.back.rotation.set(h * .48, 0, -L * .5 + w * .4); B.back2.rotation.set(h * .75 + w, 0, -L * .6); B.tail.rotation.set(h * .42, 0, -L * .6 + w); B.tail2.rotation.set(h * .60 - w, 0, -L * .8 + w); B.tail3.rotation.set(h * .7 + w * 1.5, 0, -L * .9); B.train.rotation.set(p.train * .55, 0, -L * .2); B.train2.rotation.set(p.train * .8 + w * .6, 0, -L * .3); B.stars.rotation.y = t * (m === 'cast' ? 2.2 : .22); B.halo.position.y = B.halo.userData.y + .008 * sin(t * 1.4);
