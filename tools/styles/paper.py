@@ -55,7 +55,7 @@ def shoe(ankle,d,up=V((0,0,1)),sc=1,s=1):
     rings([[X(op(f)*.98,w*.74,.004+.050*max(0,-(f+.02)/.12)) for f,w in o],[X(op(f)*.66-.008,w*.62,.034+.02*(f<0)) for f,w in o],[X(-.02+f*.20,w*.48,.11) for f,w in o]],stock,ang=40) # чулок в вырезе
     v=[];F_=[]
     for o_ in ALL[-2:]: b_=len(v); v+=[tuple(p.co) for p in o_.data.vertices]; F_+=[tuple(b_+i for i in p.vertices) for p in o_.data.polygons]
-    T_=BVHTree.FromPolygons(v,F_); h=T_.ray_cast(X(.236,0,.4),-up)[0] or X(.236,0,0); m_=(up+d*.55).normalized(); b0=h+m_*.020*sc # бантик на мыске
+    T_=BVHTree.FromPolygons(v,F_); h=T_.ray_cast(X(.190,0,.4),-up)[0] or X(.190,0,0); m_=(up+d*.55).normalized(); b0=h-m_*.004*sc # бантик на мыске
     for v_,f_ in bow(b0,m_,.066*sc,5,4,curve=.1,tail=.01): o_=mesh(v_,f_,lilac,ang=30); md=o_.modifiers.new('s','SOLIDIFY'); md.thickness=.006; md.offset=1
 def warmer(a,b,r0,r1): # вязаная гетра: рубчик, складки мешком, тёмные манжеты сверху и снизу
     a=V(a);b=V(b); T=(b-a).normalized(); w=T.cross(V((0,1,0))).normalized(); h=w.cross(T); N=28

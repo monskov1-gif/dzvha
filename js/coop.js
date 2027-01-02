@@ -2,6 +2,7 @@
 import { net, host, join, pick, send, sendTo, sendPose, packPose, cleanCode, SISTERS } from './net.js';
 import { ui, $ } from './ui.js';
 import { Doll } from './sprites.js';
+import { Paper } from './paper.js';
 const RU = { nona: 'Нона', hera: 'Гера', aphrodite: 'Афродита', athena: 'Афина' }, FOR = { hera: 'за Геру', aphrodite: 'за Афродиту', athena: 'за Афину' }, EMO = ['Сюда!', 'Смотри!', 'Ха-ха', '♥'];
 const LINES = { // короткие реплики сестёр, когда за них играет друг
   hera: { kronos: [['kronos', '…Павлины опять в фонтане.'], ['hera', 'Это не мои. Мои воспитанные.']], sun: ['hera', 'Я поправляла эти часы каждое утро. Никто не заметил.'] },
@@ -17,7 +18,7 @@ export function createCoop(c) {
 
   // ——— друзья в доме ———
   const tag = h => tags[h] ||= (() => { const d = document.createElement('div'), b = document.createElement('b'), i = document.createElement('i'); d.className = 'tag'; d.hidden = true; i.hidden = true; b.textContent = RU[h]; d.append(i, b); $('tags').append(d); return { d, b, i, t: 0 }; })();
-  const arrive = (h, doll) => { const b = c.blob.clone(); b.material = c.blob.material; scene.add(b); doll ||= new Doll(h, h === 'nona' ? 3.1 : 3.2); scene.add(doll.obj); return others[h] = { h, doll, blob: b, p: null, x: 0, y: 0, z: 0, age: 0 }; };
+  const arrive = (h, doll) => { const b = c.blob.clone(); b.material = c.blob.material; scene.add(b); doll ||= h === 'nona' ? new Paper(h, 3.1) : new Doll(h, 3.2); scene.add(doll.obj); return others[h] = { h, doll, blob: b, p: null, x: 0, y: 0, z: 0, age: 0 }; };
   const leave = h => { const o = others[h]; if (o) { scene.remove(o.doll.obj, o.blob); delete others[h]; } if (tags[h]) tags[h].d.hidden = true; if (home[h]) Object.assign(npc[h], home[h]); };
   const onPose = (h, p) => { if (h === net.hero && net.role || !net.heroes.has(h)) return; const o = others[h] || arrive(h, h === 'nona' ? co.nonaDoll : null), jump = !o.p || Math.hypot(p.x - o.x, p.y - o.y, p.z - o.z) > 9; o.p = p; o.age = 0; if (jump) Object.assign(o, { x: p.x, y: p.y, z: p.z }); };
   const emote = (h, k) => { const t = tag(h); t.i.textContent = EMO[k]; t.i.hidden = false; t.t = 2.6; };
@@ -29,9 +30,9 @@ export function createCoop(c) {
       const o = others[h], p = o.p, d = o.doll; if (!p) continue; o.age += dt; const e = Math.min(o.age, .25), k = 1 - Math.exp(-13 * dt), falling = p.ground ? 0 : 1;
       o.x += (p.x + p.vx * e - o.x) * k; o.y += (p.y + p.vy * e * falling - o.y) * k; o.z += (p.z + p.vz * e - o.z) * k;
       if (npc[h]) Object.assign(npc[h], { x: o.x, y: o.y, z: o.z });
-      const [sx, sz] = c.toScr(p.dx, p.dz); if (Math.abs(sx) > .3) d.flip = sx > 0 ? 1 : -1; d.back = sz < -.5 && Math.abs(sz) > Math.abs(sx); d.mode = ui.speaker === h ? 'talk' : p.mode; if (d.mode === 'talk' || d.mode === 'cast') d.back = false; d.held = p.held; d.vy = p.vy;
+      const [sx, sz] = c.toScr(p.dx, p.dz); if (Math.abs(sx) > .3) d.flip = sx > 0 ? 1 : -1; d.look?.(p.dx, p.dz); d.back = sz < -.5 && Math.abs(sz) > Math.abs(sx); d.mode = ui.speaker === h ? 'talk' : p.mode; if (d.mode === 'talk' || d.mode === 'cast') d.back = false; d.held = p.held; d.vy = p.vy;
       const v = Math.hypot(p.vx, p.vz), far = Math.hypot(o.x - P.x, o.z - P.z), vis = far < 38, out = o.z > 67.5 || Math.abs(o.x) < 36 && Math.abs(o.z) < 22.2;
-      d.obj.visible = vis; d.obj.position.set(o.x, o.y, o.z); d.obj.rotation.y = yaw; if (vis) d.update(dt, clamp(v / 6.4, .6, 1.3)); d.mirror.visible = p.ground && !p.water && !out && o.y < .1;
+      d.obj.visible = vis; d.obj.position.set(o.x, o.y, o.z); if (!d.solid) d.obj.rotation.y = yaw; d.pace = v; if (vis) d.update(dt, clamp(v / 6.4, .6, 1.3)); d.mirror.visible = p.ground && !p.water && !out && o.y < .1;
       const gy = c.groundAt(o.x, o.z, o.y + .3)[0]; o.blob.visible = vis && !p.water && gy > -50; o.blob.position.set(o.x, gy + .07, o.z); o.blob.scale.setScalar(clamp(1 - (o.y - gy) * .05, .4, 1));
       if (vis && d.i !== o.i) { o.i = d.i; if (d.mode === 'run' && p.ground && d.i % 4 === 2 && !p.water) c.fx('puff', o.x, o.y + .4, o.z, { s: 1.2, l: .42 }); }
       if (vis && d.mode === 'cast' && Math.random() < dt * 9) c.emit(o.x, o.y + 1, o.z, .6, 'spark'); if (vis && h === 'nona' && G.petals && v > 2 && Math.random() < dt * 12) c.emit(o.x, o.y + .2, o.z, .4);
@@ -89,7 +90,7 @@ export function createCoop(c) {
   // таймер, а не кадры: когда вкладка свёрнута, друзья не должны терять связь
   setInterval(() => {
     if (!net.role || !c.started()) return; const b = c.base(), m = c.me, cb = Math.cos(b), sb = Math.sin(b), f = m.flip * (m.back ? .5 : 1), q = m.back ? -1 : .3;
-    const p = packPose({ x: P.x, y: P.y, z: P.z, dx: f * cb + q * sb, dz: -f * sb + q * cb, mode: m.mode, vx: P.vx, vy: P.vy, vz: P.vz, held: m.held, ground: P.ground, water: P.water, rew: co.rewinding }); const R = net.role === 'host' && Object.values(rewinds).find(r => !r.done && r.p > 0); sendPose(p, R ? [R.id, r2(R.p)] : 0);
+    const p = packPose({ x: P.x, y: P.y, z: P.z, dx: m.solid ? Math.sin(m.head) : f * cb + q * sb, dz: m.solid ? Math.cos(m.head) : -f * sb + q * cb, mode: m.mode, vx: P.vx, vy: P.vy, vz: P.vz, held: m.held, ground: P.ground, water: P.water, rew: co.rewinding }); const R = net.role === 'host' && Object.values(rewinds).find(r => !r.done && r.p > 0); sendPose(p, R ? [R.id, r2(R.p)] : 0);
     if (net.role === 'host') { const s = snap(), j = JSON.stringify(s); if (j !== sent || ++quiet > 60) { sent = j; quiet = 0; send(s); } }
   }, 70);
 
