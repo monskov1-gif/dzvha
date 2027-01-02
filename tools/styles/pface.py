@@ -19,7 +19,7 @@ def skin(): # кожа, румянец, нос и рот
     im=Image.new('RGB',(S,S),SK); g=Image.new('RGB',(S,S),(240,128,150)); m=Image.new('L',(S,S),0); d=ImageDraw.Draw(m)
     d.polygon([(24,150),(92,150),(86,172),(52,178),(28,168)],fill=115); d.polygon([(232,150),(172,150),(176,172),(206,178),(230,168)],fill=85); d.polygon([(124,160),(138,160),(136,180),(126,180)],fill=35); d.polygon([(60,214),(196,214),(160,252),(96,252)],fill=90); im.paste(g,(0,0),m.filter(ImageFilter.GaussianBlur(5)))
     im=im.resize((N,N),Image.BICUBIC).convert('RGBA'); d=ImageDraw.Draw(im)
-    pen(d,[(131,157),(127,164),(130,167)],2.4,2.4,(90,14,54)); pen(d,[(115,187),(121,187.2),(127,187.9),(133,187.3),(139,187)],1.7,2.7,(50,6,40),1.7); return im
+    pen(d,[(131,157),(127,164),(130,167)],2.4,2.4,(90,14,54)); pen(d,[(115,186.3),(121,187.3),(127,188.2),(133,187.4),(139,186.2)],1.7,2.7,(50,6,40),1.7); return im
 RX,RY=22.5,28.5; IC=(66,119) # радужка: вытянутый овал, центр
 mix=lambda a,b,t:np.asarray(a,float)*(1-t)+np.asarray(b,float)*t
 def star4(d,x,y,r,c): d.polygon(C([(x+math.cos(math.pi*i/4)*(r if i%2==0 else r*.26)*(.8 if i%4==0 else 1),y+math.sin(math.pi*i/4)*(r if i%2==0 else r*.26)) for i in range(8)]),fill=c)
