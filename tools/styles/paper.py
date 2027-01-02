@@ -193,20 +193,22 @@ SEP=.46
 def psc(u,f,k): # макушка -> вниз по черепу
     T=TOP+V((0,0,-.006)); k=1.07+(k-1.07)*(.25+.75*smooth(0,.45,u)); return T.lerp(sk(f,.494,k),u/.16) if u<.16 else sk(f,.494-.300*((u-.16)/.84)**1.15,k)
 BT=[(.55,.30,.27,.43),(.70,.28,.25,.37),(.85,.25,.215,.285),(.95,.23,.18,.265),(1.08,.215,.155,.250),(1.17,.19,.12,.225),(1.26,.10,.08,.12),(1.38,.01,.01,.01)]
+if not TP: BT=[(.55,.33,.27,.43),(.70,.36,.24,.40),(.95,.34,.21,.35),(1.08,.31,.19,.32),(1.16,.27,.15,.28),(1.26,.10,.08,.12),(1.38,.01,.01,.01)]
 def push(p,k): # мягко огибает плечи, руки и сложенные крылья
     if p.z>1.38: return p
-    q=[np.interp(p.z,[b[0] for b in BT],[b[i] for b in BT]) for i in (1,2,3)]; r=math.hypot(p.x,p.y)+1e-6; cx,cy=p.x/r,p.y/r; ry=q[1] if cy<0 else q[2]; q[0]+=.095*smooth(.0,.45,cy); d=((abs(cx)/q[0])**2.4+(abs(cy)/ry)**2.4)**(-1/2.4)+.03+(k-1.07)*.25-r; e=.045; a=e*math.log1p(math.exp(min(30,d/e))); return p+V((cx*a,cy*a,0))
+    q=[np.interp(p.z,[b[0] for b in BT],[b[i] for b in BT]) for i in (1,2,3)]; r=math.hypot(p.x,p.y)+1e-6; cx,cy=p.x/r,p.y/r; ry=q[1] if cy<0 else q[2]; q[0]+=.15*smooth(.0,.45,cy); d=((abs(cx)/q[0])**2.4+(abs(cy)/ry)**2.4)**(-1/2.4)+.03+(k-1.07)*.25-r; e=.045; a=e*math.log1p(math.exp(min(30,d/e))); return p+V((cx*a,cy*a,0))
 class PF(Field):
     soft=False
     def at(S,f,s,k):
         if not S.soft: return Field.at(S,f,s,k)
-        h=.15*smooth(.16,.44,s); p=V((0,0,0)); W=0
+        h=.11*smooth(.16,.44,s); p=V((0,0,0)); W=0
         for i in range(-4,5): w=math.exp(-(i/2.3)**2); p+=Field.at(S,f,max(0,s+h*i/4),k)*w; W+=w
         return p/W
     def base(S,f,s,k): # ниже плеч пряди уходят от рук вперёд и назад
         d=max(0,s-SEP); c=math.cos(f); sg=1 if c>=0 else -1; a=f if sg>0 else pi-f; a=(a+pi)%(2*pi)-pi; sd=1 if S.side>0 else -1; w=smooth(.0,.24,d)*(.30 if TP else .10); a2=a+sd*w*max(0,1-abs(a)/(pi/2)); g=a2 if sg>0 else pi-a2; p=Field.base(S,g,s,k)
+        if S.soft: b_=((.014+.185*abs(math.cos(g))**1.2)*math.sin(pi*min(1,d/.66)**.95)+.020*math.sin(d*15+1.1*math.sin(3*g))*smooth(.03,.16,d))*smooth(-.30,.20,math.sin(g)); p=p+V((math.cos(g),math.sin(g),0))*b_
         if S.soft and s>.33: q=S.scalp(.33/S.se,g,k); e=S.scalp(min(s,S.se)/S.se,g,k); m=smooth(.33,.37,s); p=p+V((q.x-e.x,q.y-e.y,0))*m
-        r=math.hypot(p.x,p.y)+1e-6; return p-V((p.x/r,p.y/r,0))*(k-1)*.13*smooth(0,.22,d)
+        r=math.hypot(p.x,p.y)+1e-6; return p-V((p.x/r,p.y/r,0))*(k-1)*(.02 if S.soft else .13)*smooth(0,.22,d)
 FL=PF(psc,SEP,.034,14.5,lambda f,d:-.075*smooth(.02,.36,d)*(1 if math.sin(f)<0 else .55),.25,push); FL.side=-1
 F0=-pi/2
 def lock(f0,hw,s1,k,th=.040,a=.5,n=11,shift=None,s0=0): # гранёная прядь: две плоскости с ребром, острый конец
@@ -224,28 +226,34 @@ def sym(n1,n2,lo,hi,k,a,n,gap,f1): # сектора от лица до бока 
     L=[(f,h,U(lo,hi)) for f,h in split(F0+f1,0,n1)+split(0,pi/2,n2)]
     for f,h,l in L:
         for g in (f,pi-f): lock(g,h*gap,SEP+l,k,a=a,n=n)
+w0_,sw0=FL.wave,FL.swing; FL.wave,FL.swing=.044,.36
 FL.soft=True
-sym(2,3,.66,.76,1.10,.58,24,.98,1.0); sym(2,2,.46,.56,1.23,.5,22,.98,.95); sym(1,2,.30,.40,1.34,.45,20,.97,.92); FL.soft=False
+sym(2,3,.66,.76,1.10,.58,24,.98,1.0); sym(2,3,.50,.64,1.25,.5,22,.98,.95); sym(1,3,.34,.52,1.42,.45,20,.93,.92); FL.soft=False
 spread=lambda f0:(lambda t:(f0-F0-.04)*.20*t*t)
 zs=lambda z: SEP*(.16+.84*(max(0,.494-z)/.300)**(1/1.15)) if z>=.194 else SEP+.194-z # путь до высоты z над подбородком
 for f,h,z in ((-.62,.24,.155),(-.18,.19,.235),(.20,.17,.225),(.58,.22,.16)): lock(F0+f,h,zs(z),1.13,a=.45,shift=spread(F0+f),n=9)
 for f,h,z in ((-.80,.20,.085),(-.385,.215,.185),(.01,.17,.130),(.36,.165,.20),(.74,.20,.09)): lock(F0+f,h,zs(z),1.22,a=.40,shift=spread(F0+f),n=9)
 FL.soft=True; lock(pi/2,.30,SEP+.60,1.05,a=.5,n=22); FL.soft=False
 # хвост: собран высоко на затылке, падает волнами поверх распущенных волос
-hair2=M('hair2','32283e'); tie=sk(pi/2,.405,1.26)+V((0,.030,.010)); limb([(tie+V((0,-.110,-.030)),.075),(tie+V((0,-.030,-.008)),.060)],hair,n=9,head=True); limb([(tie+V((0,-.040,-.010)),.060),(tie+V((0,-.028,-.007)),.070),(tie+V((0,.014,.004)),.070),(tie+V((0,.026,.007)),.058)],band,n=10,head=True)
-def tress(xj,yj,L_,w0,ph,n=20):
-    def P(t): u=smooth(0,.20,t); a=t*12.5+ph; g=smooth(.08,.35,t); return tie+V((xj*(.22+.78*u)*(1-.35*smooth(.6,1,t))+.030*math.sin(a)*g, -.022+.110*math.sin(min(1,t/.16)*pi/2)-.075*smooth(.14,.60,t)+yj*u+.020*math.cos(a)*g, .075*math.sin(min(1,t/.15)*pi)-L_*max(0,t-.05)))
+hair2=M('hair2','352a43'); FL.wave,FL.swing=w0_,sw0; tie=sk(pi/2,.405,1.26)+V((0,.030,.010)); limb([(tie+V((0,-.110,-.030)),.075),(tie+V((0,-.030,-.008)),.060)],hair,n=9,head=True); limb([(tie+V((0,-.040,-.010)),.060),(tie+V((0,-.028,-.007)),.070),(tie+V((0,.014,.004)),.070),(tie+V((0,.026,.007)),.058)],band,n=10,head=True)
+def tail(t): # ось хвоста: дуга от резинки назад и вниз, не касается распущенных волос
+    return tie+V((.030*math.sin(t*8.5)*smooth(.1,.4,t),-.022+.190*math.sin(min(1,t/.20)*pi/2)-.050*smooth(.35,1,t)+.022*math.sin(t*11)*smooth(.2,.5,t),.085*math.sin(min(1,t/.17)*pi)-.98*max(0,t-.06)))
+def girth(t): return .026+.088*smooth(.02,.34,t)*(1-.80*smooth(.42,1,t))
+def tress(th,T1,w0,ph,rk=1,n=24): # прядь на поверхности хвоста под углом th
+    def P(t): a=t*13+ph; g=smooth(.10,.35,t); r=girth(t)*rk; return tail(t)+V((math.cos(th)*r*1.42+.036*math.sin(a)*g,math.sin(th)*r*.95+.022*math.cos(a)*g,0))
     rs=[]
     for i in range(n+1):
-        t=i/n; p=P(t); T=(P(t+.01)-P(t-.01)).normalized(); w=V((1,0,0)); w=(w-T*w.dot(T)).normalized(); nn=w.cross(T).normalized(); nn=nn if nn.y>0 or (abs(nn.y)<.2 and nn.z>0) else -nn; r=w0*max(.02,(.50+.5*smooth(0,.20,t))*(1 if t<.5 else 1-((t-.5)/.5)**1.9)); h=min(.050,r*.85)
-        rs.append([p-w*r-nn*h*.25,p-w*r*.5+nn*h*.5,p+w*r*.10+nn*h,p+w*r*.62+nn*h*.45,p+w*r-nn*h*.25,p-nn*h*.55])
+        t=T1*i/n; u=i/n; p=P(t); T=(P(t+.01)-P(t-.01)).normalized(); nn=V((math.cos(th),math.sin(th),.25*(1-smooth(0,.3,t)))); nn=(nn-T*nn.dot(T)).normalized(); w=nn.cross(T).normalized(); r=w0*max(.02,(.45+.55*smooth(0,.22,u))*(1 if u<.55 else 1-((u-.55)/.45)**1.8)); h=min(.046,r*.8)
+        rs.append([p-w*r-nn*h*.35,p-w*r*.5+nn*h*.5,p+w*r*.10+nn*h,p+w*r*.62+nn*h*.45,p+w*r-nn*h*.35,p-nn*h*.6])
     return rings(rs,hair2,head=True,ang=22)
-for xj,yj,L_,w0,ph in ((-.145,-.030,.60,.060,-.5),(.145,-.030,.63,.060,.3),(-.074,.000,.76,.066,-.25),(.078,.000,.72,.066,.15),(.0,.030,.84,.066,0)): tress(xj,yj,L_,w0,ph)
+limb([(tail(t),girth(t)*.80) for t in (0,.05,.11,.18,.28,.40,.52,.64,.74,.82)],hair,n=9,head=True)
+for q in range(8): th=pi/2+2*pi*q/8; tress(th,(1.0,.90,.97,.84,.93,.86,.96,.88)[q],.066,.10*math.cos(th))
+for q,(th,T1) in enumerate(((.95,.72),(2.2,.66),(1.57,.80))): tress(th,T1,.046,.1*math.cos(th),1.22)
 FL.soft=True
 for f in (0,pi):
     for o_ in (.30,.75): lock(f+(o_ if f<1 else -o_),.36,SEP+.16,1.075,a=.8,n=9,th=.03)
 for f in (0,pi): lock(f+(.46 if f<1 else -.46),.20,SEP+.30,1.43,a=.55,n=12,th=.045)
-for f in (0,pi): lock(f+(.10 if f<1 else -.10),.42,SEP+.195,1.10,a=.85,n=10); lock(f,.30,SEP+.175,1.41,a=.35,n=9,th=.035)
+for f in (0,pi): [lock(f+(o_ if f<1 else -o_),.25,SEP+l_,1.10,a=.5,n=11) for o_,l_ in ((-.08,.17),(.26,.26))]; lock(f,.30,SEP+.175,1.41,a=.35,n=9,th=.035)
 FL.soft=False
 for s in (-1,1): # пушистые пряди от чёлки по бокам: одна большая и два отщепа
     lock(F0+s*1.16,.18,SEP+.47,1.46,a=.55,n=14,th=.055); lock(F0+s*.90,.08,SEP+.27,1.46,a=.5,n=11,th=.045,shift=lambda t:-s*.10*t*t); lock(F0+s*1.43,.09,SEP+.34,1.46,a=.5,n=11,th=.045)
@@ -342,6 +350,10 @@ ANG=None
 if VIEW.startswith('turn'): ANG=[float(x) for x in VIEW[5:].split(',')]; cm.lens=99 if OPEN<.5 else 84; co.location=(0,-9.6,1.19); t=(0,0,1.075)
 if VIEW.startswith('zoom'): _,a_,z_,l_,x_=VIEW.split(':'); ANG=[float(a_)]; cm.lens=float(l_); co.location=(float(x_),-4,float(z_)+.15); t=(float(x_),0,float(z_))
 co.rotation_euler=(V(t)-co.location).to_track_quat('-Z','Y').to_euler(); r=S.render; r.engine='CYCLES'; r.film_transparent=True; r.resolution_x,r.resolution_y=((1000,1400) if VIEW=='full' else ((900,1120) if OPEN<.5 else (1180,1120)) if VIEW[:4]=='turn' else (1000,1000) if VIEW[:4]=='zoom' else (1000,800)); r.resolution_percentage=Q; S.cycles.samples=32; S.cycles.use_denoising=True; S.view_settings.view_transform='Standard'; r.image_settings.color_mode='RGBA'; 
+if VIEW.startswith('eyes'): # eyes:кадры — взгляд, моргание, зрачок; кадры eye_NN.png готовит eyes.py
+    cm.lens=235; co.location=(0,-4,1.48); co.rotation_euler=(V((0,0,1.44))-co.location).to_track_quat('-Z','Y').to_euler(); r.resolution_x,r.resolution_y=1000,620; S.cycles.samples=16; im_=[i for i in D.images if 'face_p' in i.filepath][0]
+    for k in VIEW[5:].split(','): im_.filepath=os.path.abspath('eye_%02d.png'%int(k)); im_.reload(); r.filepath=OUT.replace('#','%02d'%int(k)); bpy.ops.render.render(write_still=True)
+    sys.exit()
 if VIEW.startswith('anim'): # кадры раскрытия: anim:c,кадры
     FR=[int(x) for x in VIEW[5:].split(',')]; cm.lens=80; co.location=(0,-9.6,1.19); co.rotation_euler=(V((0,0,1.075))-co.location).to_track_quat('-Z','Y').to_euler(); r.resolution_x,r.resolution_y=1180,1120; root.rotation_euler=(0,0,math.radians(25)); S.cycles.samples=16
     for k in FR: setwings(k/20); r.filepath=OUT.replace('#','%02d'%k); bpy.ops.render.render(write_still=True)
