@@ -13,9 +13,9 @@ export const WINGS = { S: { b: PI, D: HZ, L: HX, dawn: 1 }, W: { b: PI / 2, D: H
 export const CORNERS = { SW: { w: 'S', n: 'W', sx: -1, sz: 1, key: 'dove' }, NW: { w: 'W', n: 'N', sx: -1, sz: -1, key: 'winter' }, NE: { w: 'N', n: 'E', sx: 1, sz: -1, key: 'sky' }, SE: { w: 'E', n: 'S', sx: 1, sz: 1, key: 'music' } };
 export const ROOMS = {
   living: { w: 'S', c: -24, W: 24, name: 'Каминная гостиная' }, hall: { w: 'S', c: 0, W: 24, name: 'Парадный холл' }, dining: { w: 'S', c: 24, W: 24, name: 'Парадная столовая' }, study: { w: 'S', c: 0, W: 24, z: 1, y: 6, name: 'Кабинет Кроноса' },
-  bed: { w: 'W', c: -11, W: 22, name: 'Комната Ноны' }, salon: { w: 'W', c: 11, W: 22, name: 'Дамский салон Геры' },
+  bed: { w: 'W', c: -11, W: 22, name: 'Комната Ноны' }, salon: { w: 'W', c: 11, W: 22, name: 'Гостевой салон' },
   pool: { w: 'N', c: 0, W: 72, name: 'Купальня с апсидой' }, library: { w: 'E', c: -11, W: 22, name: 'Библиотека' }, athena: { w: 'E', c: 11, W: 22, name: 'Зал Афины' },
-  dove: { corner: 'SW', name: 'Голубятня Афродиты' }, winter: { corner: 'NW', name: 'Зимний сад' }, sky: { corner: 'NE', name: 'Обсерватория' }, music: { corner: 'SE', name: 'Музыкальный салон' }
+  dove: { corner: 'SW', name: 'Голубятня' }, winter: { corner: 'NW', name: 'Зимний сад' }, sky: { corner: 'NE', name: 'Обсерватория' }, music: { corner: 'SE', name: 'Музыкальный салон' }
 };
 const rot = (w, x, z) => { const { b, D } = WINGS[w], l = z - D - 31, c = Math.round(cos(b)), s = Math.round(sin(b)); return [x * c + l * s, -x * s + l * c]; }; // крыло → мир
 export const un = (w, X, Z) => { const { b, D } = WINGS[w], c = Math.round(cos(b)), s = Math.round(sin(b)); return [X * c - Z * s, X * s + Z * c + D + 31]; }; // мир → крыло

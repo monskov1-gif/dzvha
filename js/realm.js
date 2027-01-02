@@ -4,6 +4,8 @@ import * as THREE from '../vendor/three.module.min.js';
 import * as T from './textures.js';
 import { M, Kit, archOutline, archPts, bush, cypress, foliage, vine } from './kit.js';
 import { put, angel } from './models.js';
+import { buildPurg } from './purgatory.js';
+import { meadow } from './flora.js';
 const { PI, sin, cos, abs, min, max, hypot } = Math, V2 = THREE.Vector2, tint = (m, o) => Object.assign(m.clone(), o), smooth = (a, b, x) => { const t = max(0, min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // золотая энергия: течёт вдоль v и переливается
@@ -31,6 +33,7 @@ const realm = (scene, o) => { const g = new THREE.Group(); g.visible = false; sc
 const rail = (K, pts, y = 0) => { for (let i = 1; i < pts.length; i++) { const [x0, z0] = pts[i - 1], [x1, z1] = pts[i], n = max(1, Math.round(hypot(x1 - x0, z1 - z0) / .7)); for (let k = 0; k <= n; k++) K.lathe(x0 + (x1 - x0) * k / n, y, z0 + (z1 - z0) * k / n, [[.14, 0], [.06, .14], [.15, .36], [.06, .74], [.13, .95]], M.ivory, 7); K.tube([[x0, y + 1, z0], [(x0 + x1) / 2, y + 1, (z0 + z1) / 2], [x1, y + 1, z1]], .13, M.gold, 4); } };
 
 // ——— пролог: чистилище и застава у врат ———
+const touch = matchMedia('(pointer:coarse)').matches;
 function buildGate(scene) {
   const R = realm(scene, { key: 'gate', mood: .38, fog: [50, 300], spawn: { x: 0, z: 56 }, names: { gIsle: 'Чистилище', gTerr: 'Терраса над заставой', gGate: 'Врата Рая' } }), { K, g } = R;
   R.zone = (x, z) => z > -2 ? 'gIsle' : z > -25 ? 'gTerr' : 'gGate';
@@ -63,6 +66,17 @@ function buildGate(scene) {
   K.done(); return R;
 }
 
+// белый город на холме: кубы домов теснятся уступами, наверху собор с куполом
+function hillTown(K, cx, cz, R0, h, mat, seed) {
+  const rnd = (i, j) => { const v = sin(i * 127.1 + j * 311.7 + seed * 74.7) * 43758.5; return v - Math.floor(v); }, Y = r => h * max(0, 1 - r / R0) ** .82, cool = W2 ||= new THREE.MeshStandardMaterial({ color: '#eef1fb', roughness: .9 }), win = W3 ||= new THREE.MeshStandardMaterial({ color: '#4d6a8f', roughness: .4, emissive: '#ffcf8a', emissiveIntensity: .12 });
+  for (let k = 0; k < 8; k++) { const r = R0 * (1 - k / 8) + 1; K.cyl(cx, -3, cz, r + 1.5, r, 3 + Y(R0 * (1 - (k + .6) / 8)), k % 3 ? mat : M.grass, 30); }
+  for (let r = R0 - 1.5, ring = 0; r > 7; r -= 4.1, ring++) { const n = Math.floor(PI * 2 * r / 5.1); for (let i = 0; i < n; i++) { const a = i / n * PI * 2 + ring * .37, sz = sin(a); if (sz < -.35) continue; const q = rnd(ring, i); if (q < .07) { bush(K, cx + cos(a) * r, Y(r) + 1.4, cz + sz * r, 1.7, M.fol, 16); continue; } const w = 3.6 + q * 2.6, d = 3.6 + rnd(i, ring) * 2, H = 3.4 + rnd(i + 3, ring) * 4.6, y = Y(r + 2) - 1, x = cx + cos(a) * r, z = cz + sz * r, ry = PI / 2 - a + (q - .5) * .25, m = (i + ring) % 3 ? mat : cool, mx = K.at(x, y, z, 0, ry, 0), at = (X, Y_, Z) => mx.clone().multiply(K.at(X, Y_, Z));
+      K.geo(new THREE.BoxGeometry(w, H + 1, d).translate(0, H / 2 + .5, 0), m, mx); K.geo(new THREE.BoxGeometry(w + .2, .25, d + .2), mat, at(0, H + 1, 0)); if (q > .55) K.geo(new THREE.BoxGeometry(w * .5, 1.9, d * .5), m, at((q - .75) * w, H + 1.9, -d * .15)); if (q > .9) { K.geo(new THREE.SphereGeometry(w * .34, 12, 7, 0, PI * 2, 0, PI / 2), mat, at(0, H + 1.1, 0)); }
+      for (let f = 0; f < (H > 5 ? 2 : 1); f++) for (const X of w > 4.6 ? [-w * .26, w * .24] : [0]) if (rnd(i + f, X + ring) > .22) K.geo(new THREE.BoxGeometry(.8, 1.15, .12), win, at(X, H - .75 - f * 2.2, d / 2 + .02)); if (q > .3 && q < .5) K.geo(new THREE.CylinderGeometry(.9, .9, .12, 12, 1, false, 0, PI).rotateX(PI / 2).rotateZ(PI / 2), win, at(0, max(1.3, H - 2.6), d / 2 + .02)); } }
+  const y = h - 2; K.box(cx, y - 3, cz, 9, 11, 9, mat); K.box(cx, y + 8, cz, 9.6, .5, 9.6, M.ivory); K.cyl(cx, y + 8.5, cz, 3.6, 3.5, 3.2, mat, 16); K.ball(cx, y + 11.7, cz, 3.7, M.ivory, 1, 20); K.torus(cx, y + 11.7, cz, 3.7, .18, M.gold, [PI / 2, 0, 0], 30); K.cyl(cx, y + 15.2, cz, .7, .6, 1.6, mat, 8); K.ball(cx, y + 17.2, cz, .55, M.gold); for (const m of [-1, 1]) { K.box(cx + m * 6.2, y - 3, cz + 3, 3.2, 16, 3.2, mat); K.box(cx + m * 6.2, y + 13, cz + 3, 3.7, .4, 3.7, M.ivory); K.cyl(cx + m * 6.2, y + 13.4, cz + 3, 1.3, 1.2, 1.6, mat, 8); K.ball(cx + m * 6.2, y + 15, cz + 3, 1.3, M.ivory, 1.2, 12); K.pane(1.3, y + 8.6, y + 10.4, .8, 0, win, 0, K.at(cx + m * 6.2, 0, cz + 4.65)); } K.pane(2.4, y - 2, y + 1.6, 1.5, 0, M.wood, 0, K.at(cx, 0, cz + 4.55)); K.disc(cx, y + 5.4, cz + 4.56, 1.2, M.rdawn);
+}
+let W2, W3;
+
 // ——— город ангелов: поле, белые дома, школа, площадь, а над ними город богов ———
 export const SQ = { x: 0, z: -34 }, LIFT = { x: 74, z: -14 };
 function buildCity(scene) {
@@ -75,9 +89,11 @@ function buildCity(scene) {
   // домик: белые стены, светлая кровля, арочные окна. f — куда смотрит фасад (угол)
   const house = (x, z, w, d, h, f = 0, o = {}) => { const mx = K.at(x, 0, z, 0, f, 0), on = (X, Y, Z, rx = 0, ry = 0, rz = 0) => mx.clone().multiply(K.at(X, Y, Z, rx, ry, rz)), bx = (X, Y, Z, a, b, c, m) => K.geo(new THREE.BoxGeometry(a, b, c).translate(0, b / 2, 0), m, on(X, Y, Z)), roof = o.roof || M.slate, rh = o.rh ?? w * .42;
     bx(0, -.3, 0, w, h + .3, d, clean); bx(0, -.3, 0, w + .4, .7, d + .4, M.ivory2); bx(0, h - .1, 0, w + .5, .35, d + .5, M.ivory);
-    K.slab([[-w / 2, h + .2], [w / 2, h + .2], [0, h + rh]], [], -d / 2, d, clean, mx); for (const m of [-1, 1]) K.slab([[m * (w / 2 + .6), h - .12], [0, h + rh + .12], [0, h + rh + .5], [m * (w / 2 + .75), h + .1]], [], -d / 2 - .5, d + 1, roof, mx);
+    const dome = o.roof === M.copper; bx(0, h + .2, 0, w + .1, .55, d + .1, clean); bx(0, h + .2, 0, w - .5, .58, d - .5, M.ivory2); // плоская крыша с парапетом
+    if (dome) { K.geo(new THREE.CylinderGeometry(w * .27, w * .28, 1.5, 16).translate(0, .75, 0), clean, on(0, h + .6, -d * .08)); K.geo(new THREE.SphereGeometry(w * .28, 18, 10, 0, PI * 2, 0, PI / 2), clean, on(0, h + 2.1, -d * .08)); K.geo(new THREE.TorusGeometry(w * .28, .09, 6, 24).rotateX(PI / 2), M.gold, on(0, h + 2.1, -d * .08)); K.geo(new THREE.SphereGeometry(.2, 8, 6), M.gold, on(0, h + 2.2 + w * .28, -d * .08)); }
+    else { const a = w * .52, b = d * .6, c = 2.9 + h * .12, q = (x > 0 ? -1 : 1) * w * .2; bx(q, h + .2, -d * .16, a, c, b, clean); bx(q, h + .2 + c, -d * .16, a + .25, .3, b + .25, clean); K.pane(.9, h + 1, h + 1.9, .5, -d * .16 + b / 2 + .04, M.gdawn, q, mx); bx(-q * 1.5, h + .2, d * .1, w * .24, 1.5, d * .3, clean); bx(q, h + c + .5, -d * .2, .5, .9, .5, clean); }
     const n = max(1, Math.round(w / 3.4)), fl = h > 6.5 ? 2 : 1, D = d / 2; for (let k = 0; k < fl; k++) for (let i = 0; i < n; i++) { const X = (i - (n - 1) / 2) * w / n * .95, y = .9 + k * 3.3; if (!k && i === (n >> 1)) { K.pane(1.7, 0, 2, .9, D + .05, M.wood, X, mx); K.ring(1.7, 0, 2, .9, .18, D, .22, M.ivory, X, mx); K.geo(new THREE.SphereGeometry(.09, 8, 6), M.gold, on(X + .5, 1.2, D + .12)); bx(X, 0, D + .7, 2.4, .2, 1.3, M.ivory); continue; } K.pane(1.15, y, y + 1.1, .65, D + .05, M.gdawn, X, mx); K.ring(1.15, y, y + 1.1, .65, .14, D, .2, M.ivory, X, mx); bx(X, y - .3, D + .25, 1.5, .22, .5, M.ivory); if ((i + k) % 2) { const p = new THREE.Vector3(X, y + .05, D + .36).applyMatrix4(mx); bush(K, p.x, p.y, p.z, .48, M.folR, 9, .6); } }
-    if (o.round !== 0) { K.geo(new THREE.CircleGeometry(.62, 20), M.rdawn, on(0, h + rh * .42, D + .04)); K.geo(new THREE.TorusGeometry(.68, .1, 6, 24), M.ivory, on(0, h + rh * .42, D + .05)); } if (o.vine) { const p = new THREE.Vector3(-w / 2 + .3, h - .2, D + .15).applyMatrix4(mx); vine(K, p.x, p.y, p.z, h * .8, sin(f), cos(f)); }
+    if (o.vine) { const p = new THREE.Vector3(-w / 2 + .3, h - .2, D + .15).applyMatrix4(mx); vine(K, p.x, p.y, p.z, h * .8, sin(f), cos(f)); }
     const q = abs(cos(f)) > .7, a = q ? w : d, b = q ? d : w; R.wall(x - a / 2 - .2, x + a / 2 + .2, z - b / 2 - .2, z + b / 2 + .2, -3, h); };
   // площадь
   K.cyl(SQ.x, -.4, SQ.z, 21.4, 21.4, .42, M.ivory, 48); K.cyl(SQ.x, -.4, SQ.z, 20.6, 20.6, .46, M.check, 48); R.disc(SQ.x, SQ.z, 21.2, .05); K.torus(SQ.x, .08, SQ.z, 12, .08, M.gold, [PI / 2, 0, 0], 64);
@@ -100,10 +116,20 @@ function buildCity(scene) {
   R.spots = { fountain: { x: -15, z: -26.6 }, board: { x: 9.5, z: -19.6 }, bench: { x: 17.6, z: -40 }, wall: { x: -9, z: -53 }, lift: LIFT }; K.box(9.5, .05, -20.3, 3.6, 3.4, .18, M.wood); K.box(9.5, 3.4, -20.3, 4, .2, .4, M.gold); for (const m of [-1.7, 1.7]) K.box(9.5 + m, .05, -20.3, .2, 3.6, .3, M.gold); for (let i = 0; i < 12; i++) K.box(8.2 + (i % 4) * .87, 1 + (i / 4 | 0) * .75, -20.18, .62, .5, .03, i === 9 ? M.ivory2 : M.cream); R.wall(7.6, 11.4, -20.5, -20.1, -3, 4);
   // поток энергии: по нему поднимаются домой
   K.cyl(LIFT.x, 0, LIFT.z, 3.6, 3.4, .5, M.ivory, 20); K.torus(LIFT.x, .5, LIFT.z, 3.4, .14, M.gold, [PI / 2, 0, 0], 40); R.disc(LIFT.x, LIFT.z, 3.6, .5); { const m = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.9, 190, 24, 1, true).translate(0, 95, 0), energy({ a: .5, s: 2, e: 0 })); m.position.set(LIFT.x, .4, LIFT.z); m.renderOrder = 2; g.add(m); } R.lamp(LIFT.x - 3, 4, LIFT.z + 3, '#ffc466', 260); for (let i = 0; i < 5; i++) { const a = PI * 1.1 + i * .45; K.cyl(LIFT.x + cos(a) * 7.6, 0, LIFT.z + sin(a) * 7.6, .5, .42, 6 + i % 2, M.ivory, 10); K.ball(LIFT.x + cos(a) * 7.6, 6.4 + i % 2, LIFT.z + sin(a) * 7.6, .5, M.gold, 1, 10); R.post(LIFT.x + cos(a) * 7.6, LIFT.z + sin(a) * 7.6, .5); }
+  hillTown(K, 74, -128, 46, 30, clean, 1); hillTown(K, -74, -132, 36, 21, clean, 2);
+  // дальняя гора с расколотой вершиной: зелёные склоны, голый камень на обрывах
+  { const mt = (X, Z) => { const d = hypot(X * .82, Z), s = Math.sign(X - 4) || 1, e = abs(X - 4 - Z * .05), gap = smooth(2.5, 9 + abs(Z) * .12, e), pk = 148 * Math.exp(-hypot(X - 4 - s * 9, Z * 1.15) / (X > 4 ? 30 : 35)), base = 66 * Math.exp(-((d / 92) ** 2)), r = sin(X * .13 + Z * .09) * 3.4 + sin(X * .31 - Z * .22) * 1.9 + sin(X * .07 - Z * .15 + 2) * 5; return (base + pk * (X > 4 ? .86 : 1)) * (.10 + .90 * gap) + r * smooth(150, 30, d) * smooth(4, 30, base + pk) - 7; };
+    const G = new THREE.PlaneGeometry(330, 200, 150, 90).rotateX(-PI / 2), p = G.attributes.position, C = new Float32Array(p.count * 3), c = new THREE.Color(), gr = new THREE.Color('#7fb457'), g2 = new THREE.Color('#a9d06c'), rk = new THREE.Color('#7f8aa6'), r2 = new THREE.Color('#5d6a8c'); for (let i = 0; i < p.count; i++) p.setY(i, mt(p.getX(i), p.getZ(i))); G.computeVertexNormals(); const n = G.attributes.normal; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), y = p.getY(i), k = smooth(.58, .34, n.getY(i) + sin(x * .4 + z * .3) * .05) + smooth(70, 110, y) * .6; c.copy(gr).lerp(g2, .5 + .5 * sin(x * .17 + z * .12)).lerp(k > .9 && sin(x * .5 + y * .1) > .2 ? r2 : rk, min(1, k)); C.set([c.r, c.g, c.b], i * 3); } G.setAttribute('color', new THREE.BufferAttribute(C, 3));
+    const m = new THREE.Mesh(G, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true })); m.position.set(-150, -4, -268); m.rotation.y = .32; g.add(m); }
+  // цветущий луг вокруг мощёных улиц: та же трава, что и в саду чистилища, мнётся под ногами
+  { const walls = R.boxes, posts = R.segs, free = (x, z) => { if (hypot(x - SQ.x, z - SQ.z) < 22 || hypot(x - LIFT.x, z - LIFT.z) < 11.6 || abs(z + 12) < 4.6 && x > -54 && x < 66 || z < -56 && abs(x) < 42) return 0; for (const b of walls) if (x > b.x0 - .6 && x < b.x1 + .6 && z > b.z0 - .6 && z < b.z1 + .6) return 0; for (const q of posts) if (hypot(x - q.x1, z - q.z1) < q.th + .25) return 0; if (hypot(x - 74, z + 128) < 50 || hypot(x + 74, z + 132) < 40) return 0; return .55 + .45 * sin(x * .11 + 1) * cos(z * .13); }, k = touch ? .45 : 1;
+    R.meadows = [meadow(g, { box: [-86, 100, -74, 62], size: 54, wrap: true, H, ok: free, grass: { n: 11500 * k | 0, b: 6, c0: '#4d8f3c', c1: '#c4ea78', h: .62, s: 1.5 }, kinds: [
+      { count: 1900 * k | 0, n: 7, len: .11, w: .04, cup: .2, cols: ['#ffffff', '#fdf3ff'], core: '#ffd34a', h1: .52, patch: .16, rare: -.25 }, { count: 1300 * k | 0, n: 5, len: .13, w: .07, cup: .5, cols: ['#f3b7e6', '#e58fd2'], core: '#fff3b0', h1: .55, patch: .13, rare: .05 },
+      { count: 700 * k | 0, spike: 1, cols: ['#c79bf0', '#f0c4f4', '#a77fe0'], h1: .95, patch: .10, rare: .25 }, { count: 600 * k | 0, n: 5, len: .12, w: .07, cup: .7, cols: ['#8fc4ff', '#6fa6f5'], core: '#ffffff', h1: .5, patch: .15, rare: .2 }] })]; }
   K.done();
   // город богов над городом ангелов
   const up = new THREE.Group(), U = new Kit(up); g.add(up); palace(U, 30, 58, -262, 1.3, 0); palace(U, -92, 42, -240, 1.15, 1); palace(U, 140, 44, -226, 1.15, 2); for (const [x, y, z, r] of [[-34, 46, -236, 7], [88, 50, -238, 8], [-150, 64, -260, 10]]) { U.cyl(x, y - 2, z, r, r, 2, M.grass, 16); U.lathe(x, y - 2, z, [[0, -r * 1.2], [r * .3, -r * .7], [r * .7, -r * .25], [r, 0]], M.rock, 8); cypress(U, x, y, z, r, r * .2); } for (const [a, b] of [[[-56, 43, -240], [-24, 57, -252]], [[84, 57, -252], [108, 45, -232]]]) { U.tube([a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 3, (a[2] + b[2]) / 2], b], 1.5, M.ivory, 12); U.tube([a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 1, (a[2] + b[2]) / 2], b], .5, M.gold, 12); } U.done(false);
   for (const [x, y, z, w] of [[-8, 54, -218, 11], [30, 54, -206, 16], [64, 54, -216, 10], [-96, 38, -204, 9], [138, 40, -192, 9]]) fall(g, x, -4, z, w, y + 4, { s: 2 });
   return R;
 }
-export function buildRealms(scene) { return { gate: buildGate(scene), city: buildCity(scene), clock }; }
+export function buildRealms(scene) { return { purg: buildPurg(realm(scene, { key: 'purg', mood: .3, fog: [18, 95], spawn: { x: 0, z: 66 }, names: { pGarden: 'Сад полуистин', pLake: 'Озеро сожалений' } }), touch), gate: buildGate(scene), city: buildCity(scene), clock }; }

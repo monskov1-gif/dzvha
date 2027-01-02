@@ -38,7 +38,7 @@ def pack(dst,objs,TAGS,PARTS=(),K=6,AO_R=.30):
     for o in objs:
         tag=TAGS[o.name]; m=o.data.materials[0]; me=o.evaluated_get(dg).to_mesh(); me.calc_loop_triangles(); co=np.array([v.co[:] for v in me.vertices]); cn=me.corner_normals; c=co.mean(0); lo,hi=co.min(0),co.max(0)
         if hexcol:=col(m)[3]!=255: b0=len(bv); bv+=[V(q) for q in co]; bf+=[tuple(b0+i for i in t.vertices) for t in me.loop_triangles]
-        s=c[0]; zone=''
+        s=c[0]; zone=''; cl=tag in('train_','gown','cape') or tag=='torso' and hi[2]<.90 and lo[2]<.78 and hi[0]-lo[0]>.3 # ткань: в игре её отодвигают ноги
         if tag=='foot': tag,zone='legs','foot'
         if tag=='low': tag,zone='legs','low'
         if tag=='legs' and not zone: zone='foot' if hi[2]<.36 and m.name in('boot','sole','lilac','stock') else 'low' if hi[2]<.60 and m.name in('knit','band') and abs(c[2]-.6)>.08 else ''
@@ -50,7 +50,7 @@ def pack(dst,objs,TAGS,PARTS=(),K=6,AO_R=.30):
             for li,vi in zip(t.loops,t.vertices):
                 n=cn[li].vector; k=(vi,round(n.x,2),round(n.y,2),round(n.z,2))
                 if k not in key:
-                    key[k]=len(P_); P_.append(co[vi]); N_.append(n[:]); C_.append(col(m)); a,b,w=weight(tag,m.name,co[vi],s,zone); J_.append((a,b)); T_.append(w); U_.append(uv[li].uv[:] if uv else (0,0))
+                    key[k]=len(P_); P_.append(co[vi]); N_.append(n[:]); C_.append(col(m) if not cl else col(m)[:3]+[64]); a,b,w=weight(tag,m.name,co[vi],s,zone); J_.append((a,b)); T_.append(w); U_.append(uv[li].uv[:] if uv else (0,0))
                 tr.append(key[k])
             F.append(tr)
     P_=np.array(P_).reshape(-1,3);N_=np.array(N_).reshape(-1,3); AO=[]

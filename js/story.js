@@ -3,6 +3,7 @@ import { ui, $ } from './ui.js';
 import { sfx, setTicking, setTense } from './audio.js';
 import { at, wat } from './world.js';
 import { SQ, LIFT } from './realm.js';
+import { pathX as wayX } from './purgatory.js';
 import { paperReady } from './paper.js';
 const PI = Math.PI, touch = matchMedia('(pointer:coarse)').matches;
 // кто где стоит на площади: имя → [x, z, подпись, реплики]
@@ -38,8 +39,24 @@ export function createStory(G) {
   const scenes = {
     async intro() {
       if (G.coop?.online()) return scenes.graduation();
-      ui.busy = true; await flash(1, 500); await place0(); await ui.card('Чистилище', 'место до всех мест'); await flash(0, 1100);
-      await say('kamila', 'Просыпайся, звёздочка. Сегодня мы идём смотреть на ворота.');
+      ui.busy = true; await flash(1, 500); await placeP(); await ui.card('Чистилище', 'место до всех мест'); cut([-9, 5.4, 69], [3, 2.4, 46], [-3, 3.2, 72]); await flash(0, 1400); await wait(2600); G.cine = null;
+      await say('kamila', 'Вот это Сад полуистин. Здесь каждый цветок знает ровно половину правды.'); await I('А вторую?'); await say('kamila', 'Вторую придумываешь ты. Иди погуляй, звёздочка. Их можно мять, они не обижаются: полежат и встанут.'); end();
+      S.stage = 1; S.step = -3; quest('Погуляй по саду', `${touch ? 'Веди Нону левым кругом.' : 'Ходить: WASD или стрелки.'} Найди три больших цветка: ${key('E', 'кнопка «Действие»')}.`);
+    },
+    async bloom(i) {
+      const L = [[['note', 'Цветок тихонько звенит: «У тебя есть дом, но…»'], ['me', '…но мы туда ещё не дошли!'], ['kamila', 'Хорошая половина. Запомни её.']], [['note', 'Цветок тихонько звенит: «Тебя очень любят, хотя…»'], ['me', '…хотя я съела все ягоды.'], ['kamila', 'Так вот кто это был.']], [['note', 'Цветок тихонько звенит: «Вы всегда будете вместе, если…»'], ['me', 'Мам, он замолчал. Если что?'], ['kamila', '…Если захотим. Конечно, если захотим.']]][i];
+      await run(L); S.blooms.add(i); const n = S.blooms.size; end(); if (n < 3) return quest('Погуляй по саду', `Большие цветы: ${n} из 3.`);
+      S.step = -2; await say('kamila', 'Нам пора. За садом озеро, а за озером ворота. Дай руку… Хотя ладно, беги.'); end();
+      G.walk('kamila', [{ x: .6, z: 34 }, { x: 0, z: 26 }, ...[18, 10, 2, -6, -14, -22].map(z => ({ x: wayX(z) + .7, z }))], 6.2).then(() => npc.kamila.face = 0); quest('Через озеро', touch ? 'Иди за мамой. До края поведёшь круг — Нона побежит.' : 'Иди за мамой. Бежать: держи Shift.');
+    },
+    async lake() {
+      S.step = -1; await I('Почему тут так тихо?'); await say('kamila', 'Это Озеро сожалений. Сюда стекает всё, что люди хотели сказать и не сказали.'); await I('А у тебя тут что-нибудь есть?');
+      await say(null, 'Камила долго смотрит на воду. Вода ничего не отражает, кроме арок.'); await say('kamila', 'Пока нет. Идём, пока нет.'); end();
+      G.walk('kamila', [-28, -34, -40, -45].map(z => ({ x: wayX(z) + .4, z })), 5.4).then(() => npc.kamila.face = 0); quest('Через озеро', 'Свет в конце дорожки тёплый. Туда.');
+    },
+    async gateIntro() {
+      ui.busy = true; await flash(1, 900); await place0(); await flash(0, 1100);
+      await say('kamila', 'Пришли, звёздочка. Сегодня мы смотрим на ворота.');
       await I('На большие?');
       await say('kamila', 'На самые большие. Дай на тебя взглянуть… Бант ровно. Глаза на месте. Один мой, второй твой собственный.');
       await I('А там живут люди?');
@@ -209,6 +226,7 @@ export function createStory(G) {
     async chessWin() { S.chess = 2; side(); toast('Все три раунда! Афина хочет что-то сказать'); },
     async fall() { S.jumps++; if (G.realm === 'gate') return toast(['Энергия мягко вернула тебя наверх', 'Тёплая. Щекотная', 'И ещё раз'][S.jumps % 3]); if (S.jumps === 1) { await I('Когда падаешь, никто не спрашивает, кто ты.'); await I('…Ещё разок.'); end(); } else toast(['Крылья помнят дорогу домой', 'Облака сегодня мягкие', 'И ещё раз'][S.jumps % 3]); }
   };
+  const placeP = async () => { S.blooms = new Set(); G.place('kamila', { x: 1.7, z: 63.6 }, { where: 'purg', face: -2.2 }); await G.travel('purg', { x: 0, z: 65, face: .9 }, 'kid'); };
   const place0 = async () => { G.place('kamila', { x: 1.6, z: 54 }, { where: 'gate', face: -1.3 }); G.place('athena', { x: 0, z: -46 }, { where: 'gate', face: 0, calm: 1 }); G.place('guard', { x: -5.5, z: -48 }, { where: 'gate', face: 0, calm: 1 }); G.place('guard2', { x: 5.5, z: -48 }, { where: 'gate', who: 'guard', face: 0, calm: 1 }); await G.travel('gate', { x: -1, z: 54.4, face: 1.3 }, 'kid'); };
 
   // что сейчас просит игра
@@ -221,7 +239,7 @@ export function createStory(G) {
   S.needTurn = () => S.hands === 3 && S.mend < 2 && (G.swaps || 0) === (S.sw0 || 0);
   S.mosaic = async () => { if (S.hands < 3) return scenes.mosaicEarly(); if (S.needTurn()) { await think('Стрелки встают, но тень падает мимо знаков.'); await think('Солнце не передвинуть. Значит, надо повернуть к нему дом.'); end(); toast(touch ? 'Поверни дом кнопкой справа' : 'Поверни дом: клавиша Q'); return; } const ok = await ui.puzzle(['book', 'lily', 'star'], G.setHands); if (ok) await scenes.finale(); };
   S.target = () => { const k = npc.kamila, t = (n, y = 0) => npc[n] && !npc[n].off ? [npc[n].x, npc[n].y + y, npc[n].z] : null;
-    if (S.stage === 1) return S.step === 6 ? S.wait > 9 ? [0, 0, -4] : null : S.step === 3 ? [0, 0, 13] : S.step === 5 ? (p => p && [p.x, 0, p.z])(G.realms.gate.spots.posts.find((_, i) => !S.posts.has(i))) : t('kamila');
+    if (S.step === -3 && S.stage === 1) return (p => p && [p.x, p.y + 1, p.z])(G.realms.purg.spots.talk.find((_, i) => !S.blooms.has(i))); if (S.stage === 1) return S.step === 6 ? S.wait > 9 ? [0, 0, -4] : null : S.step === 3 ? [0, 0, 13] : S.step === 5 ? (p => p && [p.x, 0, p.z])(G.realms.gate.spots.posts.find((_, i) => !S.posts.has(i))) : t('kamila');
     if (S.stage === 2) return S.step === 1 ? [SQ.x, 0, SQ.z - 2] : S.step === 3 ? [LIFT.x, 1, LIFT.z] : S.step === 0 && S.mem.size < 3 ? (p => p && [p.x, 0, p.z])(S.looks.filter(l => l.mem && !S.mem.has(l.mem)).sort((a, b) => far(a.x, a.z) - far(b.x, b.z))[0]) : null;
     if (S.stage === 3) return S.talked.has('athena') ? t('kronos') : t('athena'); if (S.hands === 3 && S.mend < 2) return [0, 0, 0]; return null; };
 
@@ -229,13 +247,14 @@ export function createStory(G) {
   let edgeT = 0; S.edge = () => { if (edgeT < 0 && !ui.busy) { edgeT = 9; toast('Поле бесконечное. Ноги сами поворачивают обратно'); } };
   S.tick = dt => {
     edgeT -= dt; const q = G.realms.gate; if (S.open) q.leaf.forEach((d, i) => d.rotation.y += ((i ? -1 : 1) * 1.9 - d.rotation.y) * (1 - Math.exp(-.7 * dt))); const v = Math.hypot(P.vx, P.vz);
+    if (G.realm === 'purg' && !ui.busy) { if (S.step === -2 && P.z < -16) scenes.lake(); else if (S.step === -1 && P.z < -42) scenes.gateIntro(); else if (S.step === -3 && P.z < 30) { P.z = 30; if (edgeT < 0) { edgeT = 6; toast('Мама ещё в саду. Большие цветы тоже'); } } }
     if (G.realm === 'gate' && !ui.busy && P.ground) { if (S.step === 1 && far(1.4, 44.4) < 3.4) scenes.edge(); else if (S.step === 2 && P.z < 24 && P.z > 10) scenes.ruin(); else if (S.step === 4 && P.z < -5.5) scenes.terrace(); else if (S.step === 6) { S.wait += dt; if (S.wait > 1 && P.z > -6.2 || S.wait > 26) scenes.bow(); } if (S.step < 6 && P.z < -24.6) { P.z = -24.6; if (edgeT < 0) { edgeT = 6; toast('К самим воротам нельзя: заметят'); } } }
     if (G.realm === 'city' && !ui.busy && S.step === 1 && far(SQ.x, SQ.z - 2) < 7) scenes.ceremony();
     if (S.away && !ui.busy && far(npc.athena.x, npc.athena.z) > 26) { S.away = false; G.place('athena', at('athena', 6.4, 9.2), { where: null, face: -PI / 2 }); }
     const k = npc.kronos; if (G.realm || !k) return; const d = far(k.x, k.z), same = Math.abs(k.y - P.y) < 3.4;
     if (same && d < 15) { const noise = P.ground ? v > 8.4 ? 15 : v > 3 ? 9.5 : 0 : 0; S.quietT += dt; if (noise > d) { S.loud = v; if (!S.heard && !S.hint && !ui.busy && S.stage > 2) { S.hint = 1; toast('Кронос поворачивается на звук шагов'); } S.heard = true; S.quietT = 0; } if (S.quietT > 3.5) S.heard = false; if (!S.lead && !k.path) { if (S.heard && !ui.busy) k.face = Math.atan2(P.x - k.x, P.z - k.z); else if (!ui.busy && S.quietT > 8) k.face = PI; } } else { S.heard = false; S.quietT = 9; }
     if (S.back && d > 30) { S.back = false; G.place('kronos', at('study', .6, 12.4), { where: null, face: PI, calm: 1 }); }
-    const L = S.lead; if (!L || ui.busy) return; L.t += dt; const T = L.trail, e = T.at(-1); if (d > 9) return scenes.letGo('Нона? …Ушла. Ничего, я подожду здесь.'); if (P.ground && (!e || Math.hypot(e.x - P.x, e.z - P.z) > .5)) T.push({ x: P.x, y: P.y, z: P.z }); if (!k.path && T.length > 3) { const p = T.splice(0, T.length > 6 ? 2 : 1).at(-1); k.path = [p]; k.v = Math.max(4.6, Math.min(8.2, v)) * (T.length > 7 ? 1.3 : 1); }
+    const L = S.lead; if (!L || ui.busy) return; L.t += dt; const T = L.trail, e = T.at(-1); if (d > 9) return scenes.letGo('Нона? …Ушла. Ничего, я подожду здесь.'); if (P.ground && (!e || Math.hypot(e.x - P.x, e.z - P.z) > .5)) T.push({ x: P.x, y: P.y, z: P.z }); if (!k.path && T.length > 3) { const p = T.splice(0, T.length > 6 ? 2 : 1).at(-1); k.path = [p]; k.wv = Math.max(4.6, Math.min(8.2, v)) * (T.length > 7 ? 1.3 : 1); }
     if (v > 8.6 && L.t > L.warn) { L.warn = L.t + 9; toast('Кронос: «Не беги. Я сбился на сорок втором»'); } const z = G.loc.z, w = ROOM_TALK[z]; if (w && !L.seen.has(z) && L.t > 2 && P.ground && v < 7) { L.seen.add(z); L.t = 0; (async () => { await run(w); if (z === 'garden') return scenes.letGo('Дальше порога мне нельзя. Барьер держится, пока я под этой крышей.'); end(); })(); }
   };
   const ROOM_TALK = { // что он слышит, когда его ведут
@@ -248,6 +267,7 @@ export function createStory(G) {
   const spot = (where, p, label, act, o = {}) => ({ where, x: p.x, y: p.y || 0, z: p.z, r: 2.6, label, act, ...o }), gate = G.realms.gate, city = G.realms.city;
   const person = (n, label, act, when) => G.talk(n, label, act, when);
   S.looks = [
+    ...G.realms.purg.spots.talk.map((p, i) => spot('purg', p, 'Полуистина', () => scenes.bloom(i), { when: () => S.step === -3 && !S.blooms.has(i), pri: .4, r: 2.8 })),
     spot('gate', gate.spots.spring, 'Родник', async () => { await I('Золотая водичка! Она тёплая и чуть-чуть поёт.'); if (S.step < 2) await say('kamila', 'Это энергия, звёздочка. Из неё всё и получилось. Раньше всех.'); end(); }, { r: 3.4 }),
     ...gate.spots.posts.map((p, i) => spot('gate', p, ['Левый пост', 'Правый пост', 'Посередине'][i], () => scenes.post(i), { when: () => S.step === 5 && !S.posts.has(i), pri: .5 })),
     person('kamila', 'Мама', async () => { await say('kamila', S.step === 5 ? 'Смотри на них, а не на меня. Я здесь.' : 'Иду, иду. Я рядом.'); end(); }, () => S.stage === 1 && !S.gone && !npc.kamila.path),
@@ -278,5 +298,6 @@ export function createStory(G) {
     look(at('athena', -7, 8), 'Доспехи', ['Афина даёт им имена. Этот — Леонид.'], ['Доспех Леонид стоит ровно.', 'Он один в этом доме меня перестоит.']),
     look({ x: 0, z: 129 }, 'Край острова', ['Далеко внизу зелёное поле и белый город. Можно просто разбежаться и прыгнуть.', 'Афина думает, что я не прыгаю.'], ['С края виден белый город. Совсем маленький.', 'Отсюда всё маленькое. Поэтому боги так часто ошибаются.'], 2.6)
   ];
+  for (const l of S.looks) if (l.mem) Object.defineProperty(l, 'pri', { get: () => S.mem.has(l.mem) ? 1.8 : .6 });
   S.scenes = scenes; return S;
 }

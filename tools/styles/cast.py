@@ -74,7 +74,7 @@ def armfrill(t,r,ln,out,n,mat,seg=0,dirn=1):
         for s in (-1,1): a,b=ARM(s)[seg:seg+2]; m=(a-b).normalized().to_track_quat('Z','Y').to_matrix(); frill(a.lerp(b,t),m@Matrix.Scale(dirn,3,V((0,0,1))),r,ln,out,n,mat)
 def cape(zt,zb,r0,r1,half,mat,notch=0,n=18,wob=.05,th=.012,tag='cape',lining=None,ry=.88,y0=.02,point=0):
     with T(tag):
-        m=6; g=[]
+        m=10; g=[]
         for i in range(m+1):
             t=i/m; r=r0+(r1-r0)*t**.8; row=[]
             for j in range(n+1): u=-1+2*j/n; a=pi/2+half*u*(.72+.28*t); q=r*(1+wob*t*math.cos(j*pi*.9)); z=zt+(zb-zt)*t+(notch*max(0,1-abs(u)/.38)-point*abs(u)**3)*t*t; row.append(V((q*math.cos(a),q*ry*math.sin(a)+y0,z)))
@@ -176,16 +176,32 @@ def body_ananael():
     skirt([(1.20,0,.002,.082,.072),(1.245,0,.004,.060,.056)],w,n=12); tie(r,1.19,.98); flat([(0,0),(.05,-.02),(.04,-.06),(0,-.04)],(.012,-.085,1.235),(1,.25,0),(0,-.35,1),w,.012); flat([(0,0),(.05,-.02),(.04,-.06),(0,-.04)],(-.012,-.085,1.235),(-1,.25,0),(0,-.35,1),w,.012)
     arms(w,skin,w,r=(.060,.064,.048,.046)); armfrill(.60,.050,.06,.3,9,w,1)
     with T('foreR'): c=V((.44,-.055,1.145)); box(c+V((0,-.012,0)),(.105,0,0),(0,.014,0),(0,0,.080),W_('b06a50')); box(c+V((.008,-.012,0)),(.100,0,0),(0,.010,0),(0,0,.084),W_('fbf3e6')); box(c+V((.01,-.045,.01)),(.095,0,0),(0,.013,0),(0,0,.072),W_('8a9ab8'))
-def body_barakiel():
-    k=W_('22252e'); d=W_('343844'); g=W_('4c505c'); gd=W_('e0b860'); legs(k,1.02,flare=(1,1,1.04,1.05,1.0)); shoes(W_('dcd6d0'),W_('8a8690'),k); neck(); torso(k)
+def body_barakiel(): # чёрная водолазка, двубортный жилет, широкий пояс, плащ внакидку, трость
+    k=W_('20232c'); d=W_('2d313c'); g=W_('454954'); gd=W_('e0b860'); w=W_('efe8e4'); ln=W_('5a5f6c'); legs(k,.98,flare=(1,.98,.98,1.06,1.16)); shoes(W_('dcd6d0'),W_('8a8690'),k); neck(); torso(k,waist=.108)
     with T('low'):
         for s in (-1,1):
-            for z in (.40,.31): c,r=legc(s,z); frill(c,Matrix.Scale(-1,3,Z3),r*1.16,.10,.30,10,d)
-    skirt([(.85,0,0,.178,.150),(.90,0,0,.168,.140),(.97,0,0,.150,.124),(1.00,0,0,.140,.114)],g,n=14); skirt([(.995,0,-.002,.172,.140),(1.06,0,-.004,.176,.142),(1.13,0,-.004,.162,.128),(1.19,0,0,.125,.100),(1.25,0,.004,.064,.060)],k,n=14); limb([((-.13,-.05,1.20),.022),((-.11,.07,1.225),.045),((0,.115,1.215),.060),((.11,.07,1.225),.045),((.13,-.05,1.20),.022)],d,n=7)
-    for z in (1.06,1.11,1.16): 
-        for s in (-1,1): p,_=front(s*.25,z,.006); ball(p,.008,gd,6)
-    arms(k,k,W_('efe8e4'),d,r=(.070,.074,.086,.070)); cape(1.14,.34,.165,.34,1.0,W_('3a3036'),notch=.1)
-    with T('handR'): A=lambda y,r:(V((.565,y,1.145)),r); limb([A(-.06,.030),A(-.035,.034),A(-.01,.020)],gd,n=8); limb([A(-.01,.016),A(.60,.014)],W_('2a1c1c'),n=8); [limb([A(y,.019),A(y+.02,.019)],gd,n=8) for y in (.02,.20,.42,.57)]
+            for z in (.37,.29): c,r=legc(s,z); frill(c,Matrix.Scale(-1,3,Z3),r*1.14,.085,.34,12,d)
+    with T('legs'): [ribbon([(legc(s,z)[0]+V((s*.60,-.80,0)).normalized()*(legc(s,z)[1]*1.0+.004),.005,(1,0,0)) for z in (.74,.62,.52,.40)],ln,th=.006) for s in (-1,1)] # шов-лампас
+    skirt([(.80,0,0,.196,.164),(.86,0,0,.176,.148),(.94,0,0,.140,.116),(.975,0,0,.132,.110)],g,n=16); skirt([(.965,0,0,.138,.116),(.98,0,0,.146,.122),(1.06,0,-.006,.170,.140),(1.13,0,-.006,.166,.132),(1.185,0,0,.128,.102),(1.20,0,0,.10,.085)],k,n=16)
+    limb([((0,.004,1.185),.074),((0,.004,1.225),.064),((0,.002,1.262),.060),((0,.002,1.270),.052)],W_('17191f'),n=12) # высокий ворот
+    for s in (-1,1): # лацканы и пуговицы в два ряда
+        ribbon([(front(s*.30,1.175,.010)[0],.018,(1,0,0)),(front(s*.46,1.10,.012)[0],.030,(1,0,0)),(front(s*.20,1.00,.010)[0],.006,(1,0,0))],d,th=.010)
+        for z in (1.00,1.045,1.09): p,_=front(s*.26,z,.008); ball(p,.0095,gd,6)
+        for z in (.90,.94): p,_=front(s*.16,z,.010); flat([(-.9,.5),(.9,.5),(.9,-.5),(-.9,-.5)],p,(.020,0,0),(0,0,.016),ln,.008)
+        p,dd=front(s*.34,.835,.012); flat([(0,0),(s*.060,.030),(s*.070,-.030),(s*.030,-.062)],p,(1,0,0),(0,0,1),g,.010)
+    P_=[front(a,z,.016)[0] for a,z in ((-.50,1.20),(-.30,1.165),(0,1.145),(.30,1.165),(.50,1.20))]; ribbon([(p,.004,(0,0,1)) for p in P_],gd,th=.006); [ball(p+V((0,-.004,-.006)),.010,c_,6) for p,c_ in ((P_[2],W_('fff4f0')),(P_[1],W_('e8b8b4')),(P_[3],W_('e8b8b4')))]
+    arms(k,k,w,d,r=(.064,.068,.088,.062))
+    with T('arms'):
+        for s in (-1,1):
+            _,el,wr=ARM(s)
+            for i in range(3): # шнуровка крестом на рукаве
+                for e in (-1,1): a=el.lerp(wr,.20+.24*i); b=el.lerp(wr,.36+.24*i); ribbon([(a+V((0,-.088,e*.022)),.0045,(0,0,1)),(b+V((0,-.088,-e*.022)),.0045,(0,0,1))],ln,th=.006)
+            frill(wr.lerp(el,.10),Matrix.Rotation(pi/2*s,3,'Y'),.060,.06,.34,10,d)
+    pts=cape(1.17,.30,.150,.42,1.55,W_('3b3138'),notch=.10,wob=.07,lining=W_('5a4448'),point=.05)
+    with T('torso'): # меховой ворот плаща, сдвинутый с плеч
+        frill((0,.026,1.150),Matrix(),.140,.085,.50,15,d); frill((0,.026,1.172),Matrix(),.118,.060,.52,13,k)
+    with T('handR'):
+        A=lambda y,r:(V((.565,y,1.145)),r); ball(V((.565,-.085,1.145)),.040,gd,8); limb([A(-.05,.026),A(-.03,.040),A(-.005,.030)],gd,n=8); limb([A(-.01,.017),A(.62,.014)],W_('2a1c1c'),n=8); [limb([A(y,.021),A(y+.022,.021)],gd,n=8) for y in (.03,.22,.42,.59)]
 def body_chaos():
     k=W_('3a3340'); d=W_('2a2530'); w=W_('ece6f0'); n_=W_('232840'); g=W_('8c8692'); legs(W_('4a434e'),.98); shoes(n_,W_('15131a'),n_)
     with T('low'):
@@ -205,7 +221,42 @@ def body_kamila(): # автор дизайна не дал: мантия пал�
     w=W_('f1e9ee'); m=W_('8e7ba6'); md=W_('6d5b88'); g=W_('e3c58a'); legs(w,.9); shoes(W_('d9cfdc'),W_('a99cb0'),w); neck(); torso(w)
     with T('gown'): skirt([(.20,0,.01,.285,.255),(.42,0,.005,.255,.225),(.66,0,0,.226,.196),(.82,0,0,.190,.160),(.93,0,0,.138,.116)],w,n=24,wob=.04)
     skirt([(.90,0,0,.150,.127),(.93,0,0,.158,.134),(.96,0,0,.145,.121)],g,n=14); arms(w,w,skin,g,r=(.056,.060,.082,.076)); cape(1.14,.10,.172,.46,2.45,m,wob=.05,lining=md); skirt([(.99,0,0,.262,.214),(1.08,0,0,.226,.178),(1.17,0,0,.158,.126),(1.235,0,.01,.090,.088)],m,n=18,wob=.03); p,d=front(0,1.14,.020); flat(star_(.046,.38,4),p,(1,0,0),(0,0,1),g,.014); bow_(p+V((0,.008,-.01)),d,.085,md,1.4)
-BODY=dict(girl=body_girl,boy=body_boy,kronos=body_kronos,minerva=body_minerva,athena=body_athena,ananael=body_ananael,barakiel=body_barakiel,chaos=body_chaos,kamila=body_kamila,guard=lambda:body_boy(coat='f0e9e4',sh='fbf6f2',dk='d8b060',tr='d9d2dc',bt='efe8ea',gl='e9e2e6',cp='a8b4dc',tc='d8b060'))
+def body_grad(): # выпускной: белая рубашка с закатанными рукавами, две белые ленты, чёрный корсет и широкие ярусные брюки, бутоньерка на запястье
+    k=W_('2a282e'); d=W_('37343c'); e_=W_('1d1b20'); w=W_('f3eff6'); g=W_('cfc8da'); p_=W_('6c6076'); legs(W_('201e23'),.9); shoes(W_('18161b'),W_('0f0d11'),k,sc=1.0)
+    with T('legs'):
+        for s in (-1,1):
+            for z0,z1,r0,r1,m in ((.42,.20,.128,.172,k),(.60,.37,.124,.160,d),(.81,.55,.120,.150,k)): # ярусы от нижнего к верхнему
+                n=20; rs=[]
+                for i in range(4): t=i/3; z=z0+(z1-z0)*t; c0,_=legc(s,z); r=r0+(r1-r0)*t**.8; rs.append([c0+V((math.cos(2*pi*j/n)*r*(1+.045*t*math.cos(j*pi*.9+s))*(1 if math.cos(2*pi*j/n)*s>0 else .80),math.sin(2*pi*j/n)*r*(1+.05*t*math.cos(j*pi)),(-.014*t*math.cos(j*pi*.8)))) for j in range(n)])
+                solid(rings(rs,m,caps=False,ang=28),.010)
+    with T('foot'): [ball((s*.160,-.172,.085),.020,W_('f0c4c8'),7,.4) for s in (-1,1)]
+    neck(); torso(k,w); skirt([(.855,0,0,.170,.146),(.87,0,0,.166,.142),(.94,0,0,.142,.118),(1.01,0,-.002,.150,.126),(1.03,0,-.004,.158,.132)],k,n=16)
+    for z in (.885,.91): skirt([(z-.008,0,0,.170-(z-.885)*.3,.146-(z-.885)*.3),(z,0,0,.176-(z-.885)*.3,.152-(z-.885)*.3),(z+.008,0,0,.168-(z-.885)*.3,.144-(z-.885)*.3)],p_,n=16)
+    with T('gown'):
+        for a0,a1,zt,zb,m in ((.55,2.9,.90,.60,d),(-.55,-2.9,.90,.60,d),(.35,1.9,.905,.70,k),(-.35,-1.9,.905,.70,k)): # баска по бокам и сзади
+            n=12; g_=[]
+            for i in range(5):
+                t=i/4; r=.168+.100*t**.8
+                for j in range(n+1): a=-pi/2+a0+(a1-a0)*j/n; q=r*(1+.07*t*math.cos(j*pi*.9)); g_.append(V((q*math.cos(a),q*.90*math.sin(a),zt+(zb-zt)*t*(.62+.38*math.sin(pi*(.15+.75*j/n))))))
+            solid(mesh(g_,[(i*(n+1)+j,i*(n+1)+j+1,(i+1)*(n+1)+j+1,(i+1)*(n+1)+j) for i in range(4) for j in range(n)],m,ang=30),.010)
+    for z in (.965,1.0): q,_=front(0,z,.006); ball(q,.011,W_('d8d0e0'),6)
+    q,dd=front(0,.915,.016); bow_(q,dd,.085,p_,.1)
+    with T('gown'): [ribbon([(q+V((s*.012,-.006,0)),.012,(1,0,0)),(V((s*.030,-.185,.80)),.016,(1,0,0)),(V((s*.040,-.205,.66)),.018,(1,0,0)),(V((s*.046,-.210,.58)),.002,(1,0,0))],m,th=.008) for s,m in ((-1,p_),(1,d))]
+    skirt([(1.10,0,-.006,.158,.128),(1.15,0,-.004,.142,.112),(1.19,0,0,.108,.086),(1.205,0,.002,.090,.074)],w,n=14); skirt([(1.196,0,.002,.100,.082),(1.206,0,.002,.106,.088),(1.214,0,.002,.092,.076)],g,n=14)
+    for s in (-1,1): # длинные белые ленты-галстуки с острыми концами
+        P_=[front(s*.50,1.185,.014)[0],front(s*.44,1.10,.016)[0],front(s*.40,1.00,.016)[0],front(s*.42,.92,.026)[0],V((s*.082,-.205,.80)),V((s*.092,-.226,.69)),V((s*.094,-.230,.625))]
+        for wd,dy,m in ((1,0,g),(.66,-.010,w)): ribbon([(p+V((0,dy,0)),x*wd,(1,0,0)) for p,x in zip(P_,(.020,.026,.029,.032,.038,.042,.003))],m,th=.008)
+    torus((0,.004,1.236),.048,.008,e_,n=14,m=5); bow_((0,-.052,1.228),(0,-1,0),.050,e_,1.5)
+    arms(w,skin,skin,None,r=(.064,.070,.050,.044))
+    with T('arms'):
+        for s in (-1,1): sh,el,wr=ARM(s); limb([(sh.lerp(el,.74),.064),(sh.lerp(el,.74),.084),(sh.lerp(el,1.02),.086),(sh.lerp(el,1.02),.060)],g,n=10); limb([(sh.lerp(el,.80),.088),(sh.lerp(el,.95),.089)],w,n=10)
+    with T('foreL'): # бутоньерка
+        _,el,wr=ARM(-1); b_=wr.lerp(el,.14); torus(b_,.052,.008,W_('e8c8d0'),(1,0,0),12,5); o=V((0,-.96,.28)).normalized(); x=V((1,0,0)); y=o.cross(x)
+        for c0,r,n in ((b_+o*.058,.062,7),(b_+o*.050+V((-.075,0,-.03)),.036,5)):
+            for lay,(rr,nn,m) in enumerate(((r,n,W_('f0bcc4')),(r*.66,n-2,W_('f8d2d6')),(r*.34,4,W_('e8a0b0')))):
+                for i in range(nn): a=2*pi*i/nn+lay*.4; d_=x*math.cos(a)+y*math.sin(a); ball(c0+d_*rr*.62+o*.012*lay,rr*.44,m,6,.8)
+        for a in (.5,2.4,4.0,5.4): d_=x*math.cos(a)+y*math.sin(a); ribbon([(b_+o*.045+d_*.030,.004,o.cross(d_)),(b_+o*.050+d_*.075,.020,o.cross(d_)),(b_+o*.044+d_*.118,.002,o.cross(d_))],W_('7ca084'),th=.008)
+BODY=dict(grad=body_grad,girl=body_girl,boy=body_boy,kronos=body_kronos,minerva=body_minerva,athena=body_athena,ananael=body_ananael,barakiel=body_barakiel,chaos=body_chaos,kamila=body_kamila,guard=lambda:body_boy(coat='f0e9e4',sh='fbf6f2',dk='d8b060',tr='d9d2dc',bt='efe8ea',gl='e9e2e6',cp='a8b4dc',tc='d8b060'))
 # ——— голова ———
 def head():
     TAG[0]='head'; rs=[];uv=[];n=14
@@ -236,6 +287,7 @@ def hairdo(c,c2=None,back=.60,side=.47,fr='spiky',wave=.040,swing=.34,flare=.0,s
         'straight':(((-.66,.20,.20),(-.33,.20,.215),(0,.20,.215),(.33,.20,.215),(.66,.20,.20)),((-.82,.16,.12),(-.5,.20,.205),(-.17,.20,.212),(.17,.20,.212),(.5,.20,.205),(.82,.16,.12))),
         'part':(((-.70,.24,.16),(-.36,.20,.26),(.36,.20,.26),(.70,.24,.16)),((-.84,.20,.05),(-.52,.20,.16),(-.16,.15,.30),(.16,.15,.30),(.52,.20,.16),(.84,.20,.05))),
         'side':(((-.66,.22,.20),(-.30,.20,.27),(.10,.22,.20),(.50,.24,.15)),((-.84,.18,.10),(-.48,.20,.235),(-.08,.20,.215),(.28,.22,.155),(.70,.22,.08))),
+        'none':((),()),
         'eye':(((-.66,.22,.18),(-.26,.20,.25),(.12,.24,.16),(.50,.26,.11)),((-.82,.20,.09),(-.44,.20,.20),(.02,.20,.18),(.34,.26,.075),(.70,.24,.05)))}[fr]
     sh={'part':lambda f0:(lambda t:(.16 if f0>F0 else -.16)*t*t),'side':lambda f0:(lambda t:.30*t*t),'eye':lambda f0:(lambda t:.18*t*t)}.get(fr,spread)
     for lay,k in zip(B_,(1.13,1.22)):
@@ -359,6 +411,7 @@ def h_kamila():
             for q in range(21): f=pi/2+2.32*(-1+2*q/20); p=over(f,.46*(1-t),.150+.02*t,.07*(1-t)); k_=1-.62*(1-t)**4; r.append(V((p.x*k_,p.y*k_+.02*(1-t),p.z+.10*(1-k_)-.02*t)))
             rs.append(r)
         n=21; solid(mesh([p for r in rs for p in r],[(i*n+j,i*n+j+1,(i+1)*n+j+1,(i+1)*n+j) for i in range(7) for j in range(n-1)]+[tuple(range(n))],c('8e7ba6'),ang=40),.03)
+exec(compile(open('hair2.py').read(),'hair2.py','exec'))
 NOHALO={'kronos','minerva','athena','chaos','kamila','guard'}
 def wings(kind):
     global LAY,feath,tipc,wing,TS
@@ -373,5 +426,6 @@ for a in ARGS:
     elif k=='head':
         head(); globals()['h_'+n]()
         if n not in NOHALO: halo_()
+    elif k=='acc': globals()['acc_'+n]()
     else: wings(n)
     par={o.name for o,_,_ in PARTS}; rig.pack(f'{DST}/{k}_{n}.ppr',[o for o in ALL if o.name not in par],TAGS,PARTS)

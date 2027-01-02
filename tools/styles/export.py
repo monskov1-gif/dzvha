@@ -17,3 +17,5 @@ TP=True; BT=BT_
 rig.pack(DST,[o for o in ALL if o.name not in parts],TAGS,PARTS)
 # голова, волосы и крылья отдельно: для школьной формы на теле body_girl
 if len(ARGV)>1: rig.pack(os.path.abspath(ARGV[1]),[o for o in ALL if o.name not in parts and TAGS[o.name] in('head','hair','tail_','halo','stars')],TAGS,PARTS)
+
+if len(ARGV)>2: rig.pack(os.path.abspath(ARGV[2]),[o for o in ALL if o.name not in parts and TAGS[o.name] in('head','hair','halo','stars')],TAGS,PARTS)
