@@ -17,9 +17,9 @@ def pen(d,pts,w0,w1,c=K,w2=None): # линия с живой толщиной
 def layer(): im=Image.new('RGBA',(N,N),(0,0,0,0)); return im,ImageDraw.Draw(im)
 def skin(): # кожа, румянец, нос и рот
     im=Image.new('RGB',(S,S),SK); g=Image.new('RGB',(S,S),(240,128,150)); m=Image.new('L',(S,S),0); d=ImageDraw.Draw(m)
-    d.polygon([(24,150),(92,150),(86,172),(52,178),(28,168)],fill=115); d.polygon([(232,150),(172,150),(176,172),(206,178),(230,168)],fill=85); d.polygon([(124,160),(138,160),(136,180),(126,180)],fill=80); d.polygon([(60,214),(196,214),(160,252),(96,252)],fill=90); im.paste(g,(0,0),m.filter(ImageFilter.GaussianBlur(5)))
+    d.polygon([(24,150),(92,150),(86,172),(52,178),(28,168)],fill=115); d.polygon([(232,150),(172,150),(176,172),(206,178),(230,168)],fill=85); d.polygon([(124,160),(138,160),(136,180),(126,180)],fill=35); d.polygon([(60,214),(196,214),(160,252),(96,252)],fill=90); im.paste(g,(0,0),m.filter(ImageFilter.GaussianBlur(5)))
     im=im.resize((N,N),Image.BICUBIC).convert('RGBA'); d=ImageDraw.Draw(im)
-    pen(d,[(131,157),(127,164),(130,167)],2.4,2.4,(90,14,54)); pen(d,[(110,188),(115,185),(120,188),(126,185),(132,188),(138,185),(144,189)],2.2,2.6,(50,6,40),2.2); return im
+    pen(d,[(131,157),(127,164),(130,167)],2.4,2.4,(90,14,54)); pen(d,[(115,187),(121,187.2),(127,187.9),(133,187.3),(139,187)],1.7,2.7,(50,6,40),1.7); return im
 RX,RY=22.5,28.5; IC=(66,119) # радужка: вытянутый овал, центр
 mix=lambda a,b,t:np.asarray(a,float)*(1-t)+np.asarray(b,float)*t
 def star4(d,x,y,r,c): d.polygon(C([(x+math.cos(math.pi*i/4)*(r if i%2==0 else r*.26)*(.8 if i%4==0 else 1),y+math.sin(math.pi*i/4)*(r if i%2==0 else r*.26)) for i in range(8)]),fill=c)
@@ -37,9 +37,9 @@ def pupil(red,s=1): # красный глаз: тёмный овал, тающи
     else:
         o[...,:3]=(44,62,112); o[...,3]=255*np.clip((1-r)*q,0,1)*(.42-.30*t); ring=np.clip(1.25-abs(r-.90)*q/1.35,0,1)*(1-.12*t); o[...,:3]=o[...,:3]*(1-ring[...,None])+255*ring[...,None]; o[...,3]=np.maximum(o[...,3],255*ring)
     im=Image.fromarray(o.clip(0,255).astype('uint8'),'RGBA'); d=ImageDraw.Draw(im); star4(d,32,36.5,5.2*s,(255,214,206,255) if red else (255,255,255,255)); return im
-LOW=[(18,119),(34,131),(53,142),(74,142.5),(94,131),(106,118),(115,107)]; UP=[(12,122),(28,111),(50,104),(84,103),(119,106)]
+LOW=[(17,115.5),(33,129.5),(53,142),(74,142.5),(94,131),(106,118),(115,107)]; UP=[(11,117.5),(28,108),(50,103),(84,103),(119,106)]
 def lids(lid): # верхнее веко едет от прищура к нижней линии или вверх
-    sh=[(12,121),(28,127),(50,140),(84,137),(117,107)]; op=[(12,121),(27,104),(50,92),(84,91),(118,106)]; q=sh if lid>0 else op; t=abs(lid); return [(a+(c-a)*t,b+(e-b)*t) for (a,b),(c,e) in zip(UP,q)]
+    sh=[(12,118),(28,126),(50,140),(84,137),(117,107)]; op=[(11,117),(27,102),(50,92),(84,91),(118,106)]; q=sh if lid>0 else op; t=abs(lid); return [(a+(c-a)*t,b+(e-b)*t) for (a,b),(c,e) in zip(UP,q)]
 def eye_layers(m,look=(0,0),lid=0,pup=1): # m=-1 слева (красный), m=1 справа (синий)
     X=(lambda q:list(q)) if m<0 else (lambda q:[(256-x,y) for x,y in q]); red=m<0; U_=lids(lid); R={}
     msk=Image.new('L',(N,N),0); top=[p for p in cr(U_) if 17<=p[0]<=116]; low=[p for p in cr(LOW)]; ImageDraw.Draw(msk).polygon(C(X(top)+X(low)[::-1]),fill=255)
@@ -51,14 +51,14 @@ def eye_layers(m,look=(0,0),lid=0,pup=1): # m=-1 слева (красный), m=
     ds=Image.new('L',(N,N),0); pen(ImageDraw.Draw(ds),X([(x,y+6.5) for x,y in U_]),17,17,235); ds=ds.filter(ImageFilter.GaussianBlur(Z*2.2)); dk=Image.new('RGBA',(N,N),K+(0,)); dk.putalpha(Image.fromarray(np.minimum(np.asarray(ds),np.asarray(R['радужка'])[...,3]))); shd.alpha_composite(dk) # верх радужки уходит под веко: сонный взгляд
     R['тень века']=shd
     R['ресницы'],d=layer(); pen(d,X(LOW),5.2,5.0,K,3.0)
-    for a,b in (((27,126),(15,135)),((35,133),(24,144)),((45,139),(37,151))): pen(d,X([a,((a[0]+b[0])/2-1,(a[1]+b[1])/2),b]),4.4,2.0)
-    pen(d,X(U_),6.5,7.5,K,4.0); dy=(U_[1][1]-111)*.35; pen(d,X([(17,119+dy*.5),(9,126+dy*.3),(3,134)]),5,1.5)
-    if lid<.6: pen(d,X([(24,118+dy),(13,129+dy*.3)]),4,2)
+    for a,b in (((26,123),(14,131)),((34,130.5),(23,140)),((45,138.5),(38,148))): pen(d,X([a,((a[0]+b[0])/2-1,(a[1]+b[1])/2),b]),4.4,2.0)
+    pen(d,X(U_),6.5,7.5,K,4.0); dy=(U_[1][1]-108)*.35; pen(d,X([(17,115+dy*.5),(8,119+dy*.3),(1,124)]),5,1.5)
+    if lid<.6: pen(d,X([(24,115+dy),(11,124+dy*.3)]),4,2)
     R['блики'],d=layer(); gx=look[0]*5
     if lid<.55:
         x,y=cx+8.5,cy-8+max(0,lid)*10; d.rectangle([(x-3.4)*Z,(y-3.4)*Z,(x+3.4)*Z,(y+3.4)*Z],fill=(255,244,250,255)); x-=17; y+=3; d.rectangle([(x-1.5)*Z,(y-1.5)*Z,(x+1.5)*Z,(y+1.5)*Z],fill=(255,236,246,230))
+    if lid<.8: x,y=cx-9.5,cy+13; d.rectangle([(x-2.7)*Z,(y-2.7)*Z,(x+2.7)*Z,(y+2.7)*Z],fill=(255,226,226,235) if red else (255,255,255,245)) # нижний блик внутри радужки, не на веке: на веке он читался слезой
     gl=R['блики']; gl.putalpha(Image.fromarray(np.minimum(np.asarray(gl)[...,3],np.asarray(msk))))
-    if lid<.9: x,y=X([(60,142)])[0]; x+=gx*.6; d.rectangle([(x-6)*Z,(y-6)*Z,(x+6)*Z,(y+6)*Z],fill=K); d.rectangle([(x-4)*Z,(y-4)*Z,(x+4)*Z,(y+4)*Z],fill=(255,240,244) if red else (236,248,255))
     return R
 _sk=None
 def compose(look=(0,0),lid=0,pup=1):
