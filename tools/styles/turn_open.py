@@ -15,4 +15,5 @@ S.crop((0,0,ns['W'],y+round(w6*.95)+60)).save('open.png'); q=Image.open('open.pn
 fr=[]
 for k in range(21):
     a=Image.open('m%02d.png'%k).convert('RGBA'); b=Image.new('RGBA',a.size,(58,50,82,255)); b.alpha_composite(a); fr.append(b.convert('RGB').resize((590,560),Image.LANCZOS))
-pal=fr[20].quantize(200); seq=[fr[0]]*8+fr+[fr[20]]*10+fr[::-1]; seq=[f.quantize(palette=pal,dither=0) for f in seq]; seq[0].save('open.gif',save_all=True,append_images=seq[1:],duration=60,loop=0); print('ok')
+wd=Image.new('RGB',(590,1160)); wd.paste(fr[20],(0,0)); e=fr[20].crop((270,195,355,250)) # лицо занимает половину палитры: цвет глаз важен
+wd.paste(e.resize((590,300),Image.NEAREST),(0,560)); px=[p for p in e.getdata() if max(p)-min(p)>95]; eye=Image.new('RGB',(len(px),1)); eye.putdata(px); wd.paste(eye.resize((590,300),Image.NEAREST),(0,860)); pal=wd.quantize(256); seq=[fr[0]]*8+fr+[fr[20]]*10+fr[::-1]; seq=[f.quantize(palette=pal,dither=0) for f in seq]; seq[0].save('open.gif',save_all=True,append_images=seq[1:],duration=60,loop=0); print('ok')
