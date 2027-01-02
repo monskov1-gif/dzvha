@@ -24,7 +24,7 @@ async function fetchPart(n) {
   let wg = null; if (h.wn) { wg = new THREE.BufferGeometry(); const q = take(Uint16Array, h.wn * 3 * h.wk); for (let k = 0; k < h.wk; k++) wg.setAttribute(k ? 'p' + k : 'position', pos(q.subarray(k * h.wn * 3, (k + 1) * h.wn * 3))); wg.setAttribute('tone', new THREE.BufferAttribute(take(Uint8Array, h.wn * 4), 4, true)); const s = take(Uint8Array, h.wn), S = new Uint8Array(h.wn * 4), V = new Uint8Array(h.wn * 4); for (let i = 0; i < h.wn; i++) { S[i * 4] = s[i]; V[i * 4] = 255; } wg.setAttribute('skinIndex', new THREE.BufferAttribute(S, 4)); wg.setAttribute('skinWeight', new THREE.BufferAttribute(V, 4, true)); wg.setIndex(new THREE.BufferAttribute(take(Uint16Array, h.wt * 3), 1)); }
   return { g: h.n ? g : null, wg, h };
 }
-const part = n => { if (!cache.has(n)) cache.set(n, fetchPart(n)); return cache.get(n); };
+const part = n => { const k = 'ppr:' + n; if (!cache.has(k)) cache.set(k, fetchPart(n)); return cache.get(k); };
 const faceTex = f => { if (!cache.has(f)) cache.set(f, tl.loadAsync(`assets/paper/${f}.webp`).then(t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; })); return cache.get(f); };
 const tinted = (g, hex) => { const k = g.uuid + hex; if (!cache.has(k)) { const s = g.attributes.tone.array, a = new Uint8Array(s), c = [0, 2, 4].map(i => parseInt(hex.substr(i, 2), 16)); for (let i = 0; i < a.length; i += 4) if (s[i + 3] === 128) { a.set(c, i); a[i + 3] = 0; } const q = g.clone(); for (const n in g.attributes) q.setAttribute(n, g.attributes[n]); q.index = g.index; q.setAttribute('tone', new THREE.BufferAttribute(a, 4, true)); cache.set(k, q); } return cache.get(k); };
 async function fetchPaper(who) {

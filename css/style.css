@@ -84,3 +84,6 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 @media(pointer:coarse){#dialog.watch{top:12px;bottom:auto}#room{top:70px;width:auto;max-width:200px}#room #roomN,#roomCopy{display:none}#room button{min-height:40px}}
 @media(max-width:640px){#room{right:10px;top:64px;width:168px;font-size:13px}#coShow{font-size:32px}}
 #title,#lost{touch-action:pan-y}
+
+#grim{position:fixed;inset:0;pointer-events:none;z-index:3;opacity:0;transition:opacity 2.6s;background:radial-gradient(ellipse at 50% 45%,transparent 22%,rgba(38,22,58,.55) 68%,rgba(20,10,34,.95))}
+#card{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;color:#5d3f55;opacity:0;pointer-events:none;transition:opacity .6s}#card.on{opacity:1}#card b{font:400 clamp(30px,5.4vw,60px)/1.1 Forum,Georgia,serif}#card i{font-style:normal;font-size:18px}

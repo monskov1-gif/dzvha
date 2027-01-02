@@ -1,8 +1,8 @@
 // Связь между браузерами: комната по коду. Сначала напрямую (WebRTC через PeerJS), а если сеть не пускает — через посредника (relay.js). Создатель комнаты — Нона, её игра ведёт сюжет.
 // Хозяин комнаты получает чужие данные как есть, поэтому всё входящее проверяется здесь.
 import { relayHost, relayJoin, script } from './relay.js';
-const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', V = 1, PRE = 'dzvha-', num = (v, m = 400) => typeof v === 'number' && Number.isFinite(v) ? Math.max(-m, Math.min(m, v)) : 0;
-export const SISTERS = ['hera', 'aphrodite', 'athena'];
+const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', V = 2, PRE = 'dzvha-', num = (v, m = 400) => typeof v === 'number' && Number.isFinite(v) ? Math.max(-m, Math.min(m, v)) : 0;
+export const SISTERS = ['leila', 'lelual', 'gezaria']; // за кого играют друзья: одноклассницы Ноны
 export const net = { role: null, hero: 'nona', code: '', via: '', on: () => {}, heroes: new Set() };
 export const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
 let peer, hostConn, relay; const IDLE = 45000, nap = () => { let t = Date.now(); return () => { const n = Date.now(), d = n - t; t = n; return d > 9000; }; }; // nap: вкладка спала, молчание друзей не в счёт

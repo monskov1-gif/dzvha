@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Дитя забытого времени</title>
-<meta name="claude:search" content="Приключенческая 2.5D-игра в браузере по мотивам авторского сериала «Дитя забытого времени», в духе HD-2D. Играешь за Нону, дочь бога времени: бегаешь и летаешь по готическому дому с витражами вокруг внутреннего двора, поворачиваешь его со стороны рассвета на сторону сумерек, говоришь с сёстрами и отматываешь сломанные вещи. Камера сбоку, пиксельные персонажи, живой свет.">
+<meta name="claude:search" content="Приключенческая 2.5D-игра в браузере по мотивам авторского сериала «Дитя забытого времени», в духе HD-2D. Играешь за Нону, найдёныша из чистилища: маленькой она приходит к вратам Рая, потом выпускается из школы ангелов и возвращается в дом слепого бога времени Кроноса, где можно бегать, летать и отматывать сломанные вещи. Камера сбоку, бумажные герои, живой свет.">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Forum&family=Commissioner:wght@400;500;650&display=swap" rel="stylesheet">
@@ -12,7 +12,7 @@
 <body>
 <canvas id="view" aria-label="Игровая сцена: дом Кроноса"></canvas>
 <div id="rewindFx" aria-hidden="true"><svg viewBox="-100 -100 200 200"><circle r="92"/><circle r="78"/><g id="ticks"></g><path id="h1" d="M0 8V-46"/><path id="h2" d="M0 8V-70"/></svg></div>
-<div id="flash"></div>
+<div id="grim" aria-hidden="true"></div><div id="flash"></div><div id="card" role="status"></div>
 
 <div id="hud" hidden>
   <div id="tags"></div>
@@ -44,18 +44,18 @@
 </div>
 
 <div id="title">
-  <div><p class="sub">Серия первая</p><h1>Дитя забытого времени</h1><p id="lead">Вечер после академии. Нона возвращается в дом Кроноса, а в доме остановилось время.</p>
+  <div><p class="sub">Серия первая</p><h1>Дитя забытого времени</h1><p id="lead">Маленькую Нону оставили у врат Рая. Тринадцать лет спустя она заканчивает школу ангелов и всё ещё не знает, кто она.</p>
   <div id="coop" hidden>
     <div id="coPick"><button id="coHost" type="button">Создать комнату</button><form id="coForm"><label for="coCode">или код от друга</label><input id="coCode" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC234"><button id="coJoin" type="submit">Войти</button></form></div>
     <div id="coRoom" hidden><p>Код комнаты</p><strong id="coShow"></strong><button id="coCopy" type="button">Скопировать ссылку</button><p id="coWho"></p></div>
     <div id="coHeroes" hidden></div><p id="coMsg" role="status"></p>
-    <p class="fine">Вместе играют от 2 до 4 человек. Кто создал комнату, играет за Нону, остальные за сестёр. Браузеры соединяются напрямую, а если сеть мешает, через зашифрованный обход. Приглашай знакомых и не закрывай вкладку с комнатой.</p></div>
+    <p class="fine">Вместе играют от 2 до 4 человек. Кто создал комнату, играет за Нону, остальные за её одноклассниц. Вместе игра начинается сразу с выпускного. Браузеры соединяются напрямую, а если сеть мешает, через зашифрованный обход. Приглашай знакомых и не закрывай вкладку с комнатой.</p></div>
   <button id="start" type="button" disabled>Строю дом…</button> <button id="coOpen" type="button">Играть вместе</button>
-  <dl id="keys"><div><dt>WASD</dt><dd>ходить</dd></div><div><dt>Shift</dt><dd>бежать</dd></div><div><dt>Пробел</dt><dd>прыгнуть, держать — парить</dd></div><div><dt>E</dt><dd>говорить, смотреть</dd></div><div><dt>R</dt><dd>отматывать время</dd></div><div><dt>Q</dt><dd>перевернуть дом под куполом</dd></div></dl>
+  <dl id="keys"><div><dt>WASD</dt><dd>ходить</dd></div><div><dt>Shift</dt><dd>бежать</dd></div><div><dt>Пробел</dt><dd>прыгнуть, держать — парить</dd></div><div><dt>E</dt><dd>говорить, смотреть</dd></div><div><dt>R</dt><dd>отматывать время</dd></div><div><dt>Q</dt><dd>повернуть дом под куполом</dd></div></dl>
   <p id="credits">Статуи: Three D Scans. Мебель: Poly Haven, CC0. Звук инструментов: FluidR3 GM, Frank Wen, CC BY 3.0. Движок: three.js.</p></div>
 </div>
 <div id="lost" hidden role="alertdialog" aria-label="Связь прервалась"><div class="sheet"><h2>Дом закрылся</h2><p>Нона вышла из комнаты, или связь прервалась.</p><button id="lostAgain" type="button">Войти снова</button> <button id="lostHome" type="button">На титул</button></div></div>
-<div id="ending" hidden><div class="sheet"><img src="assets/puriel.webp" alt="Пуриэль"><div><p class="sub">Конец первой серии</p><h2>Где-то в школе ангелов кто‑то уже очень громко смеётся</h2><p id="endStats"></p><button id="endGo" type="button">Гулять по дому дальше</button></div></div></div>
+<div id="ending" hidden><div class="sheet"><img src="assets/kronos.webp" alt="Кронос"><div><p class="sub">Конец первой части</p><h2>Кронос долго слушает песочные часы, в которых давно нет песка</h2><p id="endStats"></p><button id="endGo" type="button">Гулять по дому дальше</button></div></div></div>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>
