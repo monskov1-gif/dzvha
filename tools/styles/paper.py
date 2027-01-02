@@ -1,6 +1,6 @@
 import bpy,math,random,sys
 from mathutils import Vector as V, Matrix
-import os; POSE=os.environ.get('POSE','T'); TP=POSE=='T'; OUT=sys.argv[1]; VIEW=sys.argv[2]; Q=int(sys.argv[3]); pi=math.pi; R=random.Random(3)
+import os; POSE=os.environ.get('POSE','T'); TP=POSE=='T'; OPEN=float(os.environ.get('WINGS','0')); OUT=sys.argv[1]; VIEW=sys.argv[2]; Q=int(sys.argv[3]); pi=math.pi; R=random.Random(3)
 bpy.ops.wm.read_factory_settings(use_empty=True); S=bpy.context.scene; D=bpy.data
 rgb=lambda h:tuple((int(h[i:i+2],16)/255)**2.2 for i in (0,2,4)); mats={}
 def M(n,c,img=None,alpha=False,emit=0):
@@ -12,7 +12,7 @@ def M(n,c,img=None,alpha=False,emit=0):
     if emit: b.inputs['Emission Color'].default_value=(*rgb(c),1); b.inputs['Emission Strength'].default_value=emit
     mats[n]=m; return m
 import os; P=os.getcwd()+'/'; exec(open('kit.py').read()); from mathutils.bvhtree import BVHTree; import numpy as np
-hair=M('hair','2c2338'); skin=M('skin','e2bad0'); face=M('face','ffffff',P+'face_p.png'); rust=M('rust','b0654c'); rust2=M('rust2','c98468'); cream=M('cream','fbe6da'); dark=M('dark','4a2c36'); boot=M('boot','d9cfe6'); sole=M('sole','bdaccb'); wing=M('wing','f4f0fa'); gold=M('gold','f0c060'); sand=M('sand','ffdc80',emit=1); lace=M('lace','ffeef0',P+'lace.png',True); halo=M('halo','fff0c8',emit=.9)
+hair=M('hair','2c2338'); skin=M('skin','e2bad0'); face=M('face','ffffff',P+'face_p.png'); rust=M('rust','b0654c'); rust2=M('rust2','c98468'); cream=M('cream','fbe6da'); dark=M('dark','4a2c36'); boot=M('boot','d9cfe6'); sole=M('sole','bdaccb'); wing=M('wing','ece7f4'); gold=M('gold','f0c060'); sand=M('sand','ffdc80',emit=1); lace=M('lace','ffeef0',P+'lace.png',True); halo=M('halo','fff0c8',emit=.9)
 HEAD=[];ALL=[]
 def mesh(v,f,mat,uv=None,ang=48,head=False):
     me=D.meshes.new('m'); me.from_pydata([tuple(p) for p in v],[],f); me.update(); o=D.objects.new('m',me); S.collection.objects.link(o); me.materials.append(mat)
@@ -60,8 +60,8 @@ def shoe(ankle,d,up=V((0,0,1)),sc=1,s=1):
 def warmer(a,b,r0,r1): # вязаная гетра: рубчик, складки мешком, тёмные манжеты сверху и снизу
     a=V(a);b=V(b); T=(b-a).normalized(); w=T.cross(V((0,1,0))).normalized(); h=w.cross(T); N=28
     def ring(t,r,rib,tilt=0): c=a.lerp(b,t); return [c+(w*math.cos(2*pi*j/N)+h*math.sin(2*pi*j/N))*r*(1+rib*(1 if j%2 else -1))+T*tilt*math.sin(2*pi*j/N) for j in range(N)]
-    F_=lambda t:(r0+(r1-r0)*t)*(1+.030*math.sin(t*10-1.5)*smooth(0,.3,t)+.06*math.sin(pi*t)) # складки
-    rings([ring(.04+.95*i/18,F_(.04+.95*i/18),.042,.004*math.sin(i*.9)) for i in range(19)],knit,caps=False,ang=34)
+    F_=lambda t:(r0+(r1-r0)*t)*(1+.050*math.sin(t*19-1.2)*smooth(0,.2,t)+.05*math.sin(pi*t)) # складки
+    rings([ring(.04+.95*i/18,F_(.04+.95*i/18),.060,.012*math.sin(i*1.3)) for i in range(19)],knit,caps=False,ang=34)
     for t,r,hh in ((.02,r0*1.05,.085),(1.0,r1*1.085,.10)): rings([ring(t-hh,r*.93,0),ring(t-hh*.7,r*1.02,0),ring(t+hh*.5,r*1.03,0),ring(t+hh,r*.93,0)],band,ang=35)
 M('band','5a4048'); band=mats['band']; knit=M('knit','e6cabd'); puff=M('puff','7d5048'); slv=M('slv','4d3230'); peach=M('peach','e0a894'); trim=M('trim','75473a'); hemc=M('hemc','8a4a2e'); skirtd=M('skirtd','40292e'); white=M('white','f6eef2'); wing2=M('wing2','b9aec6'); brooch=M('brooch','f6c49a'); stock=M('stock','6e4a42'); lilac=M('lilac','8f80a0')
 if TP: # ноги зеркальные
@@ -197,8 +197,16 @@ def push(p,k): # мягко огибает плечи, руки и сложен�
     if p.z>1.38: return p
     q=[np.interp(p.z,[b[0] for b in BT],[b[i] for b in BT]) for i in (1,2,3)]; r=math.hypot(p.x,p.y)+1e-6; cx,cy=p.x/r,p.y/r; ry=q[1] if cy<0 else q[2]; q[0]+=.095*smooth(.0,.45,cy); d=((abs(cx)/q[0])**2.4+(abs(cy)/ry)**2.4)**(-1/2.4)+.03+(k-1.07)*.25-r; e=.045; a=e*math.log1p(math.exp(min(30,d/e))); return p+V((cx*a,cy*a,0))
 class PF(Field):
+    soft=False
+    def at(S,f,s,k):
+        if not S.soft: return Field.at(S,f,s,k)
+        h=.15*smooth(.16,.44,s); p=V((0,0,0)); W=0
+        for i in range(-4,5): w=math.exp(-(i/2.3)**2); p+=Field.at(S,f,max(0,s+h*i/4),k)*w; W+=w
+        return p/W
     def base(S,f,s,k): # ниже плеч пряди уходят от рук вперёд и назад
-        d=max(0,s-SEP); c=math.cos(f); sg=1 if c>=0 else -1; a=f if sg>0 else pi-f; a=(a+pi)%(2*pi)-pi; sd=1 if S.side>0 else -1; w=smooth(.0,.24,d)*(.30 if TP else .10); a2=a+sd*w*max(0,1-abs(a)/(pi/2)); p=Field.base(S,a2 if sg>0 else pi-a2,s,k); r=math.hypot(p.x,p.y)+1e-6; return p-V((p.x/r,p.y/r,0))*(k-1)*.13*smooth(0,.22,d)
+        d=max(0,s-SEP); c=math.cos(f); sg=1 if c>=0 else -1; a=f if sg>0 else pi-f; a=(a+pi)%(2*pi)-pi; sd=1 if S.side>0 else -1; w=smooth(.0,.24,d)*(.30 if TP else .10); a2=a+sd*w*max(0,1-abs(a)/(pi/2)); g=a2 if sg>0 else pi-a2; p=Field.base(S,g,s,k)
+        if S.soft and s>.33: q=S.scalp(.33/S.se,g,k); e=S.scalp(min(s,S.se)/S.se,g,k); m=smooth(.33,.37,s); p=p+V((q.x-e.x,q.y-e.y,0))*m
+        r=math.hypot(p.x,p.y)+1e-6; return p-V((p.x/r,p.y/r,0))*(k-1)*.13*smooth(0,.22,d)
 FL=PF(psc,SEP,.034,14.5,lambda f,d:-.075*smooth(.02,.36,d)*(1 if math.sin(f)<0 else .55),.25,push); FL.side=-1
 F0=-pi/2
 def lock(f0,hw,s1,k,th=.040,a=.5,n=11,shift=None,s0=0): # гранёная прядь: две плоскости с ребром, острый конец
@@ -216,32 +224,58 @@ def sym(n1,n2,lo,hi,k,a,n,gap,f1): # сектора от лица до бока 
     L=[(f,h,U(lo,hi)) for f,h in split(F0+f1,0,n1)+split(0,pi/2,n2)]
     for f,h,l in L:
         for g in (f,pi-f): lock(g,h*gap,SEP+l,k,a=a,n=n)
-sym(2,3,.66,.76,1.10,.58,14,.98,1.0); sym(2,2,.46,.56,1.23,.5,13,.98,.95); sym(1,2,.30,.40,1.34,.45,13,.97,.92)
+FL.soft=True
+sym(2,3,.66,.76,1.10,.58,24,.98,1.0); sym(2,2,.46,.56,1.23,.5,22,.98,.95); sym(1,2,.30,.40,1.34,.45,20,.97,.92); FL.soft=False
 spread=lambda f0:(lambda t:(f0-F0-.04)*.20*t*t)
 zs=lambda z: SEP*(.16+.84*(max(0,.494-z)/.300)**(1/1.15)) if z>=.194 else SEP+.194-z # путь до высоты z над подбородком
 for f,h,z in ((-.62,.24,.155),(-.18,.19,.235),(.20,.17,.225),(.58,.22,.16)): lock(F0+f,h,zs(z),1.13,a=.45,shift=spread(F0+f),n=9)
 for f,h,z in ((-.80,.20,.085),(-.385,.215,.185),(.01,.17,.130),(.36,.165,.20),(.74,.20,.09)): lock(F0+f,h,zs(z),1.22,a=.40,shift=spread(F0+f),n=9)
-lock(pi/2,.30,SEP+.60,1.05,a=.5,n=13)
+FL.soft=True; lock(pi/2,.30,SEP+.60,1.05,a=.5,n=22); FL.soft=False
 # хвост: собран высоко на затылке, падает волнами поверх распущенных волос
 hair2=M('hair2','32283e'); tie=sk(pi/2,.405,1.26)+V((0,.030,.010)); limb([(tie+V((0,-.110,-.030)),.075),(tie+V((0,-.030,-.008)),.060)],hair,n=9,head=True); limb([(tie+V((0,-.040,-.010)),.060),(tie+V((0,-.028,-.007)),.070),(tie+V((0,.014,.004)),.070),(tie+V((0,.026,.007)),.058)],band,n=10,head=True)
 def tress(xj,yj,L_,w0,ph,n=20):
-    def P(t): u=smooth(0,.20,t); a=t*12.5+ph; g=smooth(.08,.35,t); return tie+V((xj*(.22+.78*u)*(1-.35*smooth(.6,1,t))+.030*math.sin(a)*g, .000+.100*math.sin(min(1,t/.16)*pi/2)-.075*smooth(.14,.60,t)+yj*u+.020*math.cos(a)*g, .075*math.sin(min(1,t/.15)*pi)-L_*max(0,t-.05)))
+    def P(t): u=smooth(0,.20,t); a=t*12.5+ph; g=smooth(.08,.35,t); return tie+V((xj*(.22+.78*u)*(1-.35*smooth(.6,1,t))+.030*math.sin(a)*g, -.022+.110*math.sin(min(1,t/.16)*pi/2)-.075*smooth(.14,.60,t)+yj*u+.020*math.cos(a)*g, .075*math.sin(min(1,t/.15)*pi)-L_*max(0,t-.05)))
     rs=[]
     for i in range(n+1):
         t=i/n; p=P(t); T=(P(t+.01)-P(t-.01)).normalized(); w=V((1,0,0)); w=(w-T*w.dot(T)).normalized(); nn=w.cross(T).normalized(); nn=nn if nn.y>0 or (abs(nn.y)<.2 and nn.z>0) else -nn; r=w0*max(.02,(.50+.5*smooth(0,.20,t))*(1 if t<.5 else 1-((t-.5)/.5)**1.9)); h=min(.050,r*.85)
         rs.append([p-w*r-nn*h*.25,p-w*r*.5+nn*h*.5,p+w*r*.10+nn*h,p+w*r*.62+nn*h*.45,p+w*r-nn*h*.25,p-nn*h*.55])
     return rings(rs,hair2,head=True,ang=22)
 for xj,yj,L_,w0,ph in ((-.145,-.030,.60,.060,-.5),(.145,-.030,.63,.060,.3),(-.074,.000,.76,.066,-.25),(.078,.000,.72,.066,.15),(.0,.030,.84,.066,0)): tress(xj,yj,L_,w0,ph)
+FL.soft=True
 for f in (0,pi):
     for o_ in (.30,.75): lock(f+(o_ if f<1 else -o_),.36,SEP+.16,1.075,a=.8,n=9,th=.03)
 for f in (0,pi): lock(f+(.46 if f<1 else -.46),.20,SEP+.30,1.43,a=.55,n=12,th=.045)
 for f in (0,pi): lock(f+(.10 if f<1 else -.10),.42,SEP+.195,1.10,a=.85,n=10); lock(f,.30,SEP+.175,1.41,a=.35,n=9,th=.035)
+FL.soft=False
 for s in (-1,1): # пушистые пряди от чёлки по бокам: одна большая и два отщепа
     lock(F0+s*1.16,.18,SEP+.47,1.46,a=.55,n=14,th=.055); lock(F0+s*.90,.08,SEP+.27,1.46,a=.5,n=11,th=.045,shift=lambda t:-s*.10*t*t); lock(F0+s*1.43,.09,SEP+.34,1.46,a=.5,n=11,th=.045)
-for s in (-1,1): # крылышки у ушей: сложены вниз, силуэт с уступами перьев, два слоя «бумаги»
+PARTS=[] # (деталь, голова?, поза(раскрытие 0..1) -> матрица): каждое перо и кость — отдельный объект со своей осью
+mix=lambda a,b,t:a+(b-a)*t
+feath=M('feath','cdc1dd'); tipc=M('tipc','b0a3c6')
+def frame(p,X,Y,Z,sc=1): m=Matrix((X*sc,Y*sc,Z*sc)).transposed().to_4x4(); m.translation=p; return m
+def part(o,head,fn): PARTS.append((o,head,fn)); return o
+def feather(L_,w,mat,bend=0,th=.010): # перо вдоль +X, ось в нуле: стержень-ребро, закруглённый кончик
+    rs=[]
+    for t,k in ((-.04,.30),(.10,.62),(.32,.92),(.58,1),(.80,.86),(.93,.50),(1,.06)): c=V((L_*t,bend*L_*t*t,0)); rs.append([c+V((0,-w*k,0)),c+V((0,-w*k*.10,th*(1.2-t*.7))),c+V((0,w*k,0)),c+V((0,-w*k*.10,-th*(1.2-t*.7)))])
+    return rings(rs,mat,ang=14)
+def bone(L_,r0,r1,mat): return limb([(V((-r0*.5,0,0)),r0*.7),(V((0,0,0)),r0),(V((L_*.5,0,0)),(r0+r1)/2),(V((L_,0,0)),r1),(V((L_+r1*.5,0,0)),r1*.6)],mat,n=8,flat=.62,up=V((0,1,0)))
+for s in (-1,1): # крылышки на голове: прежний внешний силуэт, к нему достроены плечо и корневые перья; при раскрытии из-под него выходит веер
     o=FL.at(F0+s*1.10,SEP-.02,1.56); nn=V((s*.30 if TP else (-.50 if s<0 else .05),-1,.12)).normalized(); dn=V((s*.16,.06,-1)).normalized(); sd=dn.cross(nn).normalized(); sd=sd if sd.x*s>0 else -sd
+    E_=sk(F0+s*1.45,.235,1.02); top=o+sd*.012+dn*.035
+    def hp(E_=E_,nn=nn,s=s): # поворот вокруг корня у уха
+        def f(t,extra=0): t1=smooth(0,.85,t); return Matrix.Translation(E_)@Matrix.Rotation(-s*t1*1.42,4,-nn)@Matrix.Rotation(t1*.25*s,4,'Z')@Matrix.Scale(1+.42*t1,4)@Matrix.Translation(-E_)
+        return f
+    H=hp()
+    part(limb([(E_,.046),(E_.lerp(top,.45),.046),(top+dn*.015,.040),(top+sd*.020+dn*.03,.030)],wing,n=8,flat=.75,ang=30),1,H) # плечо входит в голову под волосами
+    for q,(a_,L_) in enumerate(((-.62,.060),(-.46,.085),(-.30,.130),(-.10,.150),(.10,.135))): # корневые перья закрывают стык
+        for z_,mt in ((.040,wing),(-.030,feath)):
+            d=(dn*math.cos(a_)+sd*math.sin(a_)).normalized(); w_=nn.cross(d).normalized(); p=E_.lerp(top,.30+.16*q)+nn*(z_+.004*q); part(feather(L_,.040,mt),1,lambda t,p=p,d=d,w_=w_,H=H,nn=nn:H(t)@frame(p,d,w_,d.cross(w_)))
     for off,g,O in ((0,1,[(-.035,.01),(.02,-.03),(.075,-.005),(.10,.06),(.105,.14),(.085,.125),(.088,.205),(.062,.18),(.060,.265),(.032,.225),(.018,.272),(-.008,.235),(-.03,.13)]),(.026,.62,[(-.045,.01),(.02,-.04),(.10,-.005),(.13,.07),(.125,.15),(.095,.125),(.085,.215),(.05,.165),(.03,.24),(-.002,.175),(-.035,.10)])):
-        n=len(O); B=[o+sd*a*g+dn*b*g+nn*(off-.014*(a*g/.06)**2) for a,b in O]; c=o+sd*.025*g+dn*.07*g+nn*(off+.030); v=[p-nn*.010 for p in B]+B+[c,c-nn*.05]; mesh(v,[(k,(k+1)%n,n+(k+1)%n,n+k) for k in range(n)]+[(n+k,n+(k+1)%n,2*n) for k in range(n)]+[((k+1)%n,k,2*n+1) for k in range(n)],wing,head=True,ang=14)
+        n=len(O); B=[o+sd*a*g+dn*b*g+nn*(off-.014*(a*g/.06)**2) for a,b in O]; c=o+sd*.025*g+dn*.07*g+nn*(off+.030); v=[p-nn*.010 for p in B]+B+[c,c-nn*.05]; part(mesh(v,[(k,(k+1)%n,n+(k+1)%n,n+k) for k in range(n)]+[(n+k,n+(k+1)%n,2*n) for k in range(n)]+[((k+1)%n,k,2*n+1) for k in range(n)],wing,head=True,ang=14),1,H)
+    for q in range(6): # веер больших перьев спрятан за внешней частью
+        a0=.02+.035*q; a1=-.62+.27*q; L_=(.20,.25,.295,.31,.30,.26)[q]; b0=o+sd*(.012+.006*q)+dn*.045-nn*(.018+.005*q)
+        def ff(t,b0=b0,a0=a0,a1=a1,H=H,nn=nn,dn=dn,sd=sd): a=mix(a0,a1,smooth(.2,1,t)); d=dn*math.cos(a)+sd*math.sin(a); w_=nn.cross(d).normalized(); return H(t)@frame(b0,d,w_,d.cross(w_),mix(.74,1.0,smooth(.1,.8,t)))
+        part(feather(L_,.036,feath if q%2 else wing,bend=0),1,ff)
 q=Matrix.Rotation(.2,3,'Y')@Matrix.Rotation(.34,3,'X'); hcx=hc+V((0,-.01,.375)); n=14; rs=[]
 for i in range(n+1):
     o=q@V((math.cos(2*pi*i/n),math.sin(2*pi*i/n),0)); u=q@V((0,0,1)); p=hcx+o*.375; rs.append([p+o*.013,p+u*.013,p-o*.013,p-u*.013])
@@ -254,25 +288,50 @@ def star(c,r,rot=0): # объёмная четырёхлучевая звезд�
 star(st,.062)
 for a,rr,h,z in ((-2.35,.47,.030,.05),(-1.55,.56,.020,.03),(-.15,.49,.034,.06),(.55,.44,.018,.11),(1.25,.50,.026,.03),(2.1,.46,.020,.10),(2.95,.50,.032,-.03),(-2.9,.43,.014,.12),(-1.0,.45,.015,.10),(1.75,.42,.013,.14)): star(hcx+q@V((rr*math.cos(a),rr*math.sin(a),z)),h,a)
 # ——— большие крылья: пять гранёных плоскостей ———
-def over(p,gap): # не проваливается в шлейф
-    h=TS.ray_cast(V((p.x,1.5,p.z)),V((0,-1,0)))[0]; return V((p.x,max(p.y,h.y+gap),p.z)) if h else p
-def wingf(s,b,sc,an0,mat,gap,y1):
-    J=[b,b+V((s*.09,.022,.085))*sc,b+V((s*.155,.030,.085))*sc,b+V((s*.205,.030,.00))*sc]
-    for q,(p,an,L_,w) in enumerate([(J[3],.02,.56,.07),(J[2].lerp(J[3],.5),-.02,.68,.07),(J[2],-.06,.74,.07),(J[1].lerp(J[2],.5),-.11,.66,.07),(J[1],-.14,.54,.07)]):
-        an+=an0; L_*=sc; w*=sc**.5; d=V((s*math.sin(an),y1,-math.cos(an))); sd=V((1,.25*s,0)).normalized(); g=gap+.004*q; ribbon([(over(p+d*L_*t,g),w*k,sd) for t,k in ((0,.7),(.2,.88),(.4,1),(.6,.96),(.8,.82),(.92,.5),(1,.08))],mat,th=.030)
-        p2=p+V((0,.012,0)); ribbon([(over(p2+d*L_*t,g+.020),w*k,sd) for t,k in ((0,.8),(.2,.85),(.36,.6),(.44,.08))],mat,th=.030) # кроющие перья
-    limb([(J[0],.03),(J[1],.065*sc),(J[2],.07*sc),(J[3],.045*sc)],mat,n=6)
-for s in (-1,1): wingf(s,V((s*.055,.100,.935)),.70,.20,wing2,.022,.10); wingf(s,V((s*.06,.112,1.02)),1,0,wing,.072,.08)
+def bwing(s,root,S0,S1,rot,mats_,y0,psi): # крыло-рука: плечо, предплечье, кисть; сложено буквой Z, раскрыто дугой
+    LH,LF,LK=.20,.26,.20; rad=math.radians
+    def skel(t):
+        a=smooth(0,.80,t); b=smooth(.12,.92,t); sc=mix(S0,S1,smooth(.05,.95,t)); ps=mix(-.42,psi,a); th=mix(.40,.10,a)
+        U_=V((s*math.cos(ps),math.sin(ps),0)); W_=V((0,-math.sin(th),math.cos(th))); W_=(W_-U_*W_.dot(U_)).normalized(); B=V((0,1,0)); B=(B-U_*B.dot(U_)-W_*B.dot(W_)).normalized()
+        D=lambda g:U_*math.cos(rad(g))+W_*math.sin(rad(g)); hA,fA,kA=mix(-38,12,a)+rot*a,mix(78,50,b)+rot*a,mix(-84,34,b)+rot*a; r=root+V((0,-.012,-.085))*(1-a); e=r+D(hA)*LH*sc; w=e+D(fA)*LF*sc; return sc,D,B,(r,e,w),(hA,fA,kA),a
+    clr={}
+    def place(seg,u,a0,a1,off,t,q=None,L_=.4): # в сложенном виде перо ложится поверх шлейфа
+        if (q,off) not in clr:
+            clr[q,off]=0; m=raw(seg,u,a0,a1,off,0,q); d=0
+            for k in (.15,.4,.7,1.0):
+                p=m@V((L_*k,0,0)); h=TS.ray_cast(V((p.x,1.5,p.z)),V((0,-1,0)))[0]
+                if h: d=max(d,(h.y+.022+off*.5-p.y)*(1 if k>.5 else 1))
+            clr[q,off]=min(.16,d)
+        m=raw(seg,u,a0,a1,off,t,q); m.translation=m.translation+V((0,clr[q,off]*(1-smooth(0,.7,t)),0)); return m
+    def raw(seg,u,a0,a1,off,t,q=None):
+        sc,D,B,J,A,a=skel(t); p=J[seg]+D(A[seg])*u*(LH,LF,LK)[seg]*sc; sp=(q/11) if q is not None else 0; p=p+(s*V((1,0,0)))*(.085-.17*sp)*sc*(1-smooth(0,.7,t)); g=mix(a0+7-14*sp,a1+rot,smooth(.10,1,t)); d=D(g); w_=B.cross(d).normalized(); return frame(p+B*(y0*(.55-.55*a)+off*mix(.55,1,a)),d,w_,d.cross(w_),sc)
+    def seg(k): return lambda t:(lambda q:frame(q[3][k]+q[2]*y0*(.55-.55*q[5]),q[1](q[4][k]),q[2].cross(q[1](q[4][k])).normalized(),q[1](q[4][k]).cross(q[2].cross(q[1](q[4][k])).normalized()),q[0]))(skel(t))
+    for k,(L_,r0,r1) in enumerate(((LH,.040,.040),(LF,.042,.036),(LK,.036,.020))): part(bone(L_,r0,r1,mats_[0]),0,seg(k))
+    # маховые: кисть (веер вверх-наружу), предплечье, плечо
+    FE=[(2,1.0,-86,44,.56,.072),(2,.84,-88,27,.62,.077),(2,.66,-89,9,.63,.078),(2,.46,-90,-9,.60,.076),(2,.24,-91,-27,.55,.072),(1,1.0,-92,-43,.50,.058),(1,.78,-94,-56,.46,.056),(1,.55,-95,-67,.42,.056),(1,.30,-97,-76,.38,.054),(1,.05,-98,-84,.34,.052),(0,.62,-99,-91,.29,.048),(0,.30,-100,-98,.23,.042)]
+    for q,(k,u,a0,a1,L_,w) in enumerate(FE):
+        of=-.0035*q; part(feather(L_,w,mats_[1] if q%2 else mats_[0],bend=-.05*s),0,lambda t,k=k,u=u,a0=a0,a1=a1,of=of,q=q,L_=L_:place(k,u,a0,a1,of,t,q,L_))
+        for side in (1,-1): # кроющие в два ряда с обеих сторон
+            part(feather(L_*.50,w*.92,mats_[0] if q%2 else mats_[1]),0,lambda t,k=k,u=u,a0=a0,a1=a1,side=side,q=q,L_=L_:place(k,u,a0-2,a1+5,side*.026-.0025*q,t,q,L_*.5))
+            if q%1==0: part(feather(L_*.25+.02,w*.85,mats_[0]),0,lambda t,k=k,u=u,a0=a0,a1=a1,side=side,q=q,L_=L_:place(k,u,a0-4,a1+12,side*.042-.002*q,t,q,L_*.3))
+for s in (-1,1): bwing(s,V((s*.050,.120,.975)),.70,.86,-42,(feath,tipc),.000,.42); bwing(s,V((s*.050,.120,1.085)),.98,1.24,0,(wing,feath),.060,.16)
 # ——— поза, свет ———
 root=D.objects.new('r',None); hd=D.objects.new('h',None); S.collection.objects.link(root); S.collection.objects.link(hd); hd.parent=root; piv=V((0,.02,1.255)); hd.location=piv
 for o in ALL:
+    if any(o is q[0] for q in PARTS): continue
     if o in HEAD: o.parent=hd; o.matrix_parent_inverse=Matrix.Translation(-piv)
     else: o.parent=root
+for o,h_,fn in PARTS:
+    o.parent=hd if h_ else root
+    if h_: o.matrix_parent_inverse=Matrix.Translation(-piv)
+def setwings(t):
+    for o,h_,fn in PARTS: o.matrix_basis=fn(t)
+setwings(OPEN)
 root.rotation_euler=(0,0,0) if TP else (.0,-.05,.52); hd.rotation_euler=(.0,0,0) if TP else (.11,.06,-.14)
 def area(loc,t,size,p,c): l=D.lights.new('a','AREA'); l.size=size; l.energy=p; l.color=c; o=D.objects.new('a',l); S.collection.objects.link(o); o.location=loc; o.rotation_euler=(V(t)-V(loc)).to_track_quat('-Z','Y').to_euler()
 w=D.worlds.new('w'); S.world=w; w.use_nodes=True; bg=w.node_tree.nodes['Background'].inputs
 if TP: # ровный мягкий свет для проверки формы
-    bg[0].default_value=(.62,.56,.80,1); bg[1].default_value=.75; area((-2.2,-2.8,2.9),(0,0,.95),1.6,150,(1,.90,.86)); area((2.8,-1.6,1.4),(0,0,.9),2,45,(.70,.66,1)); area((1.2,2.8,2.6),(0,0,1.1),1.2,62,(1,.60,.86)); area((-2.4,1.8,1.6),(0,0,1),1.2,70,(.45,.95,.90))
+    bg[0].default_value=(.62,.56,.80,1); bg[1].default_value=.75; area((-2.2,-2.8,2.9),(0,0,.95),1.6,150,(1,.90,.86)); area((2.8,-1.6,1.4),(0,0,.9),2,45,(.70,.66,1)); area((1.2,2.8,2.6),(0,0,1.1),1.2,40,(1,.66,.88)); area((-2.4,1.8,1.6),(0,0,1),1.2,70,(.45,.95,.90))
 else:
     bg[0].default_value=(.42,.28,.85,1); bg[1].default_value=.32
     area((-2.8,-.1,1.7),(0,0,.9),1.2,210,(.15,1,.55)); area((.9,-2.8,1.9),(0,0,1.2),1.2,31,(1,.62,.86)); area((-1.2,-2.6,.5),(0,0,.6),1.6,46,(.56,.6,1)); area((-.3,-1.7,2.9),(0,0,1.5),1,34,(.72,.55,1)); area((2.4,1.0,2.0),(0,0,1),1,95,(1,.22,.72)); area((1.8,-1.2,.2),(0,0,.4),1,16,(1,.5,.6))
@@ -280,9 +339,13 @@ cm=D.cameras.new('c'); co=D.objects.new('c',cm); S.collection.objects.link(co); 
 if VIEW=='full': cm.lens=69; co.location=(0,-6.2,1.0); t=(-.03,0,.975)
 else: cm.lens=65; co.location=(.02,-2.95,1.56); t=(.02,0,1.53)
 ANG=None
-if VIEW.startswith('turn'): ANG=[float(x) for x in VIEW[5:].split(',')]; cm.lens=99; co.location=(0,-9.6,1.19); t=(0,0,1.075)
+if VIEW.startswith('turn'): ANG=[float(x) for x in VIEW[5:].split(',')]; cm.lens=99 if OPEN<.5 else 84; co.location=(0,-9.6,1.19); t=(0,0,1.075)
 if VIEW.startswith('zoom'): _,a_,z_,l_,x_=VIEW.split(':'); ANG=[float(a_)]; cm.lens=float(l_); co.location=(float(x_),-4,float(z_)+.15); t=(float(x_),0,float(z_))
-co.rotation_euler=(V(t)-co.location).to_track_quat('-Z','Y').to_euler(); r=S.render; r.engine='CYCLES'; r.film_transparent=True; r.resolution_x,r.resolution_y=((1000,1400) if VIEW=='full' else (900,1120) if VIEW[:4]=='turn' else (1000,1000) if VIEW[:4]=='zoom' else (1000,800)); r.resolution_percentage=Q; S.cycles.samples=32; S.cycles.use_denoising=True; S.view_settings.view_transform='Standard'; r.image_settings.color_mode='RGBA'; 
+co.rotation_euler=(V(t)-co.location).to_track_quat('-Z','Y').to_euler(); r=S.render; r.engine='CYCLES'; r.film_transparent=True; r.resolution_x,r.resolution_y=((1000,1400) if VIEW=='full' else ((900,1120) if OPEN<.5 else (1180,1120)) if VIEW[:4]=='turn' else (1000,1000) if VIEW[:4]=='zoom' else (1000,800)); r.resolution_percentage=Q; S.cycles.samples=32; S.cycles.use_denoising=True; S.view_settings.view_transform='Standard'; r.image_settings.color_mode='RGBA'; 
+if VIEW.startswith('anim'): # кадры раскрытия: anim:c,кадры
+    FR=[int(x) for x in VIEW[5:].split(',')]; cm.lens=80; co.location=(0,-9.6,1.19); co.rotation_euler=(V((0,0,1.075))-co.location).to_track_quat('-Z','Y').to_euler(); r.resolution_x,r.resolution_y=1180,1120; root.rotation_euler=(0,0,math.radians(25)); S.cycles.samples=16
+    for k in FR: setwings(k/20); r.filepath=OUT.replace('#','%02d'%k); bpy.ops.render.render(write_still=True)
+    sys.exit()
 for a in (ANG or [0]):
     if ANG: root.rotation_euler=(0,0,math.radians(a))
     r.filepath=OUT.replace('#',str(int(a))); bpy.ops.render.render(write_still=True)

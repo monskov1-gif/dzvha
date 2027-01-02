@@ -14,7 +14,7 @@ d.text((g+6,28),'Нона',font=FT(1,92),fill=(250,240,246)); d.text((g+330,62),
 for n,(a,t) in enumerate(((0,'спереди'),(45,'3/4'),(90,'сбоку'),(135,'3/4 сзади'),(180,'сзади'),(225,'3/4 сзади'),(270,'сбоку'),(315,'3/4'))):
     x=g+(n%4)*(CW+g); y=160+(n//4)*(CH+56); put(f't{a}.png',x,y,(CW,CH)); d.text((x+CW//2,y+CH+22),t,font=FT(0,32),fill=(206,190,220),anchor='mm')
 y=160+2*(CH+56)+20; P=(74,64,98)
-for n,(f,t) in enumerate((('z1.png','лицо'),('z2.png','ворот и корсет'),('z3.png','юбка и банты'),('z4.png','гетры и туфельки'))): x=g+n*(CW+g); put(f,x,y,(CW,700),(0,14,1000,986),P); d.text((x+CW//2,y+728),t,font=FT(0,32),fill=(206,190,220),anchor='mm')
+for n,(f,t) in enumerate((('z1.png','лицо'),('z2.png','крылышко у уха'),('z3.png','юбка и банты'),('z4.png','гетры и туфельки'))): x=g+n*(CW+g); put(f,x,y,(CW,700),(0,14,1000,986),P); d.text((x+CW//2,y+728),t,font=FT(0,32),fill=(206,190,220),anchor='mm')
 c=paper()[0]; w=900; c=c.resize((w,round(w*1.4)),Image.LANCZOS); S.paste(c,(W-w-g,170)); d.text((W-w//2-g,170+c.height+30),'в позе карты',font=FT(0,32),fill=(206,190,220),anchor='mm')
 hh=H-170-c.height-145; k_=min(w,hh); d.rounded_rectangle([W-w-g,170+c.height+70,W-g,170+c.height+70+hh],26,fill=P); put('z5.png',W-w-g+(w-k_)//2,170+c.height+70+(hh-k_)//2,(k_,k_)); d.text((W-w//2-g,H-50),'хвост и волосы сзади',font=FT(0,32),fill=(206,190,220),anchor='mm')
 S.save('turn.png'); S.resize((S.width//2,S.height//2),Image.LANCZOS).save('turn_s.png'); print(S.size)
