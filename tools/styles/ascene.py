@@ -2,16 +2,16 @@ for o in parts: # живая стойка: бедро в сторону, пле�
     if o['g']=='head': continue
     nm=o.name.split('.')[0]
     for v in o.data.vertices:
-        c=v.co; z=c.z; c.x-=.032*math.exp(-((z-.93)/.24)**2); t=min(1,max(0,(z-1.12)/.2)); c.z+=.11*c.x*t
+        c=v.co; z=c.z; pass
         if nm in('train','tier'): q=max(0,(.95-z)/.3); c.x+=.012*q*q; c.z+=.02*c.x*q
 UP=.2 # длинные ноги: ниже подола всё вытягивается, остальное поднимается
 def rise(z): t=min(1,max(0,(z-.07)/.53)); return z+UP*t
-NK=1.445+UP; BS=.78 if PAPER else 1; HS=1.24
+NK=1.468+UP; BS=.78 if PAPER else 1; HX,HY,HZ=1.04,1.10,1.20
 for o in parts:
     nm=o.name.split('.')[0]
     for v in o.data.vertices:
         c=v.co
-        if o['g']=='head': c.x*=HS; c.y*=HS; c.z=NK*BS+(c.z-1.445)*HS
+        if o['g']=='head': c.x*=HX; c.y*=HY; c.z=NK*BS+(c.z-1.445)*HZ
         else:
             if 0: pass
             c.z=rise(c.z)*BS
@@ -25,7 +25,7 @@ def area(loc,tgt,size,power,col):
     l=bpy.data.lights.new('a','AREA'); l.size=size; l.energy=power; l.color=col; o=bpy.data.objects.new('a',l); S.collection.objects.link(o); o.location=loc; o.rotation_euler=(V(tgt)-V(loc)).to_track_quat('-Z','Y').to_euler()
 w=bpy.data.worlds.new('w'); S.world=w; w.use_nodes=True; bg=w.node_tree.nodes['Background']
 if PAPER: area((-.25,-2.2,1.6),(0,0,1.4),.8,9,(1,.84,.84))
-else: area((-.5,-1.4,1.95),(0,0,1.77),.5,3.2,(1,.76,.56))
+else: area((-.5,-1.4,1.95),(0,0,1.77),.5,2.0,(1,.80,.68))
 if PAPER:
     bg.inputs[0].default_value=(.25,.2,.5,1); bg.inputs[1].default_value=.55
     area((-2.4,-2.2,2.2),(0,0,.8),1.2,120,(1,.42,.72)); area((2.6,-1.6,1.6),(0,0,.8),1.4,70,(.3,1,.72)); area((.2,-3.2,.5),(0,0,.7),1.6,42,(.72,.72,1)); area((-1.6,2.2,1.8),(0,0,1),1,210,(.25,1,.55)); area((1.6,2.2,2.2),(0,0,1),1,200,(1,.3,.8))
@@ -33,10 +33,10 @@ else:
     bg.inputs[0].default_value=(.3,.33,.5,1); bg.inputs[1].default_value=.6
     area((-1.9,-2.3,3.1),(0,0,1.4),.6,112,(1,.86,.72)); area((1.8,2.6,2.4),(0,0,1.2),.3,90,(.35,.62,1)); area((-2.1,1.7,1.9),(0,0,1.1),.6,90,(1,.5,.42)); area((1.8,-2.6,.6),(0,0,1),2,13,(.5,.45,1)); area((0,-.75,.98),(0,-.1,1.35),.12,2.6,(1,.7,.35))
 cm=bpy.data.cameras.new('c'); co=bpy.data.objects.new('c',cm); S.collection.objects.link(co); S.camera=co; top=0
-if VIEW=='full': cm.lens=57 if not PAPER else 63; d=5.3 if not PAPER else 5.0; tz=.95 if not PAPER else .8; co.location=(0,-d,tz+.12); cm.shift_x=-.045 if PAPER else -.03
-else: cm.lens=122; d=2.4 if not PAPER else 2.75; tz=1.735 if not PAPER else 1.37; co.location=(0,-d,tz)
+if VIEW=='full': cm.lens=57 if not PAPER else 63; d=5.3 if not PAPER else 5.0; tz=.968 if not PAPER else .8; co.location=(0,-d,tz+.12); cm.shift_x=-.045 if PAPER else -.03
+else: cm.lens=138; d=2.4 if not PAPER else 2.75; tz=1.775 if not PAPER else 1.37; co.location=(0,-d,tz)
 co.rotation_euler=(V((0,0,tz))-co.location).to_track_quat('-Z','Y').to_euler()
-r=S.render; r.engine='CYCLES'; r.film_transparent=True; r.resolution_x,r.resolution_y=(1150,1500) if VIEW=='full' else (1000,1000); r.resolution_percentage=int(Q*100); S.cycles.samples=24 if Q<1 else 110; S.cycles.use_denoising=True; S.cycles.max_bounces=5; cm.sensor_fit='VERTICAL' if VIEW=='full' else 'AUTO'
+r=S.render; r.engine='CYCLES'; r.film_transparent=True; r.resolution_x,r.resolution_y=(1150,1500) if VIEW=='full' else (1000,1000); r.resolution_percentage=int(Q*100); S.cycles.samples=24 if Q<.7 else 40 if Q<1 else 110; S.cycles.use_denoising=True; S.cycles.max_bounces=5; cm.sensor_fit='VERTICAL' if VIEW=='full' else 'AUTO'
 S.view_settings.view_transform='Standard'
 S.view_settings.exposure=-.15
 r.image_settings.color_mode='RGBA'; r.filepath=OUT
